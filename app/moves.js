@@ -7,6 +7,7 @@ const GY=185, VB='0 -40 240 232';
 const L={t:52,th:44,sh:42,ua:30,fa:28,foot:13,neck:6,hr:10};
 const D={t:0,th:180,sh:180,ua:180,fa:180,ft:90,hn:0,lift:0};
 const PAIR=['th','sh','ua','fa','ft'];
+const ANG=new Set(['t','hn','th','sh','ua','fa','ft','th2','sh2','ua2','fa2','ft2']); // se interpolan por el camino más corto
 const rad=a=>a*Math.PI/180;
 const dir=a=>[Math.sin(rad(a)),-Math.cos(rad(a))];
 const add=(p,a,l)=>{const d=dir(a);return[p[0]+d[0]*l,p[1]+d[1]*l]};
@@ -49,7 +50,7 @@ good_morning:{name:'Good morning',props:[{k:'bar'}],keys:[{...BACKBAR,d:1000,h:2
   cues:['Rodillas ligeramente flexionadas y fijas.','Lleva la cadera atrás hasta notar los isquios, con la espalda neutra.','Sube apretando glúteos.'],q:'good morning barbell técnica'},
 power_clean:{name:'Power clean',props:[{k:'bar'}],keys:[{t:75,th:120,sh:195,d:600,h:200},{t:45,th:150,sh:190,d:500,h:0},{t:-8,th:185,sh:180,lift:6,ua:186,fa:186,d:220,h:0},{...RACK,t:12,th:140,sh:212,d:200,h:250},{...RACK,d:500,h:300},{t:75,th:120,sh:195,d:700,h:0}],
   cues:['Arranca como un peso muerto, con la barra pegada al cuerpo.','Al pasar las rodillas, extiende cadera y piernas de forma explosiva.','Métete debajo rápido y recibe en rack frontal, codos altos, en media sentadilla.'],q:'power clean crossfit técnica'},
-hang_power_snatch:{name:'Hang power snatch',props:[{k:'bar'}],keys:[{d:500,h:200},{t:35,th:160,sh:195,d:500,h:100},{t:-8,lift:6,ua:186,fa:186,d:220,h:0},{t:10,th:140,sh:212,ua:-15,fa:-15,d:220,h:250},{ua:-5,fa:-5,d:500,h:300},{d:600,h:0}],
+hang_power_snatch:{name:'Hang power snatch',props:[{k:'bar'}],keys:[{d:500,h:200},{t:35,th:160,sh:195,d:500,h:100},{t:-8,lift:6,ua:186,fa:186,d:220,h:0},{t:-4,lift:8,ua:110,fa:60,d:150,h:0},{t:10,th:140,sh:212,ua:-15,fa:-15,d:180,h:250},{ua:-5,fa:-5,d:500,h:300},{ua:90,fa:90,d:400,h:0},{d:350,h:0}],
   cues:['Agarre ancho, barra a la altura de los muslos.','Extiende la cadera de forma explosiva y tira de la barra pegada al cuerpo.','Recibe arriba con los brazos bloqueados en media sentadilla.'],q:'hang power snatch crossfit técnica'},
 ohs:{name:'Overhead squat',props:[{k:'bar'}],keys:[{ua:-5,fa:-5,d:1000,h:200},{...SQ,t:28,ua:-12,fa:-12,d:1100,h:300}],
   cues:['Agarre ancho y brazos bloqueados.','Empuja la barra hacia el techo durante toda la bajada.','La barra se mantiene sobre la mitad del pie.'],q:'overhead squat técnica crossfit'},
@@ -57,9 +58,9 @@ db_snatch:{name:'Snatch con mancuerna',props:[{k:'db',at:'h1'}],keys:[{t:60,th:1
   cues:['Mancuerna entre los pies, espalda recta.','Extiende la cadera y tira con el codo alto, pegada al cuerpo.','Recibe con el brazo bloqueado y cambia de mano en cada repetición.'],q:'dumbbell snatch crossfit técnica'},
 kb_swing_ru:{name:'Kettlebell swing ruso',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,d:600,h:0},{t:-4,ua:90,fa:90,d:600,h:100}],
   cues:['Bisagra de cadera, no sentadilla.','La fuerza viene de extender la cadera; los brazos solo guían.','La pesa sube a la altura de los ojos.'],q:'russian kettlebell swing técnica'},
-kb_swing:{name:'Kettlebell swing',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,d:650,h:0},{t:-4,ua:5,fa:5,d:650,h:100}],
+kb_swing:{name:'Kettlebell swing',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,d:650,h:0},{t:5,ua:95,fa:95,d:380,h:0},{t:-4,ua:5,fa:5,d:300,h:100},{t:5,ua:95,fa:95,d:300,h:0}],
   cues:['Bisagra de cadera y espalda neutra.','Extiende la cadera con fuerza.','Termina con la pesa sobre la cabeza y los brazos bloqueados (versión americana).'],q:'american kettlebell swing crossfit'},
-wall_ball:{name:'Wall ball',props:[{k:'wall'},{k:'ball'}],keys:[{...GOB,d:600,h:0},{...SQ,t:30,ua:205,fa:55,d:650,h:80},{ua:20,fa:15,lift:3,d:280,h:0,ball:[170,-5]},{ua:30,fa:30,d:300,h:0,ball:[185,-28]},{...GOB,d:450,h:120}],
+wall_ball:{name:'Wall ball',props:[{k:'wall'},{k:'ball'}],keys:[{...GOB,d:600,h:0},{...SQ,t:30,ua:185,fa:45,d:650,h:80},{ua:20,fa:15,lift:3,d:280,h:0,ball:[170,-5]},{ua:30,fa:30,d:300,h:0,ball:[185,-28]},{...GOB,d:450,h:120}],
   cues:['Balón a la altura de la barbilla, codos abajo.','Sentadilla completa y sube explosivo.','Lanza al objetivo con brazos y piernas a la vez, y recibe bajando directo a la siguiente sentadilla.'],q:'wall ball crossfit técnica'},
 pushup:{name:'Flexión',root:'hands',bar:[168,GY],keys:[{...PLANK,d:700,h:150},{...CHEST,d:700,h:100}],
   cues:['Cuerpo en bloque de cabeza a talones.','Codos a unos 45° del cuerpo.','El pecho toca el suelo y bloqueas los brazos arriba. Escala con rodillas o en banco.'],q:'push up crossfit técnica'},
@@ -133,7 +134,7 @@ stretch_hip:{name:'Movilidad de cadera y tobillo',keys:[{...SQ,t:22,ua:95,fa:95,
   cues:['Sentadilla profunda con talones en el suelo.','Lleva las rodillas hacia delante y hacia fuera de forma alterna.','Respira lento y relaja en cada exhalación.'],q:'hip ankle mobility routine crossfit'},
 stretch_ham:{name:'Estiramiento de isquios y espalda baja',keys:[{d:1200,h:300},{t:120,ua:180,fa:180,d:1400,h:700}],
   cues:['Piernas casi estiradas y cadera atrás.','Deja caer el tronco y relaja el cuello.','Sin rebotes: aguanta 30-40 segundos.'],q:'hamstring stretch'},
-stretch_shoulder:{name:'Estiramiento de hombro y dorsal',keys:[{ua:180,fa:180,d:900,h:150},{ua:-10,fa:-150,ua2:-5,fa2:-5,t:-6,d:1000,h:700}],
+stretch_shoulder:{name:'Estiramiento de hombro y dorsal',keys:[{ua:180,fa:180,d:900,h:150},{ua:5,fa:-150,ua2:10,fa2:-60,t:-6,d:1000,h:700}],
   cues:['Lleva el brazo por encima de la cabeza y tira suave del codo.','Inclina el tronco hacia el lado contrario.','Aguanta 30 segundos por lado.'],q:'lat stretch shoulder mobility'}
 };
 
@@ -179,7 +180,7 @@ function poseAt(m,time){
   i=i%ks.length;const a=ks[i],b=ks[(i+1)%ks.length];
   const hold=a.h||0;const u=t<hold?0:ease(Math.min(1,(t-hold)/(b.d||500)));
   const pa=full(m,a),pb=full(m,b),p={};
-  for(const key of new Set([...Object.keys(pa),...Object.keys(pb)])){const x=pa[key],y=pb[key];p[key]=typeof x==='number'&&typeof y==='number'?lerp(x,y,u):(u<.5?x:y)}
+  for(const key of new Set([...Object.keys(pa),...Object.keys(pb)])){const x=pa[key],y=pb[key];p[key]=typeof x==='number'&&typeof y==='number'?(ANG.has(key)?x+(((y-x)%360+540)%360-180)*u:lerp(x,y,u)):(u<.5?x:y)}
   if(pa.hx==null&&pb.hx==null)delete p.hx;
   const A=solve(pa,m),B=solve(pb,m),P=solve(p,m);
   const ballA=pa.ball||mid(A),ballB=pb.ball||mid(B);
