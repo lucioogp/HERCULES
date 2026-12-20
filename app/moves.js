@@ -100,10 +100,10 @@ db_lunge:{name:'Zancada con mancuernas',props:[{k:'db',at:'h1'},{k:'db',at:'h2'}
   cues:['Mancuernas a los lados y brazos estirados.','Torso vertical y rodilla de atrás al suelo.','Alterna piernas en cada repetición.'],q:'dumbbell walking lunge crossfit'},
 spiderman_lunge:{name:'Spiderman lunge',base:{t:55,th:70,sh:186,th2:226,sh2:266,ft2:200},keys:[{ua:180,fa:180,ua2:180,fa2:180,d:700,h:300},{ua:0,fa:0,ua2:180,fa2:180,t:40,d:700,h:400}],
   cues:['Zancada profunda con las manos en el suelo por dentro del pie.','Baja la cadera para estirar el flexor de la pierna de atrás.','Gira el pecho y lleva el brazo hacia el techo.'],q:'spiderman lunge with rotation'},
-cossack:{name:'Cossack squat',keys:[{th:160,sh:180,th2:200,sh2:180,ua:90,fa:90,d:800,h:150},{t:25,th:100,sh:205,th2:250,sh2:250,ft2:10,ua:90,fa:90,d:800,h:300}],
-  cues:['Pies muy separados.','Baja sobre una pierna con el talón en el suelo y la otra estirada, puntera arriba.','Pecho alto. Alterna lados.'],q:'cossack squat técnica'},
-band_pullapart:{name:'Band pull-apart',props:[{k:'band'}],keys:[{ua:90,fa:90,ua2:90,fa2:90,d:600,h:100},{ua:90,fa:90,ua2:-90,fa2:-90,d:600,h:300}],
-  cues:['Brazos estirados al frente a la altura del pecho.','Abre la goma juntando escápulas.','Controla la vuelta sin encoger los hombros.'],q:'band pull apart técnica'},
+cossack:{name:'Cossack squat',view:'front',base:{ft:90,ft2:-90,ua:-150,fa:-120,ua2:150,fa2:120,al:.8},keys:[{th:150,sh:162,th2:-150,sh2:-162,d:800,h:150},{t:-8,th:118,sh:188,th2:-118,sh2:-118,ft2:0,hx:96,d:800,h:300},{th:150,sh:162,th2:-150,sh2:-162,d:800,h:150},{t:8,th2:-118,sh2:-188,th:118,sh:118,ft:0,hx:124,d:800,h:300}],
+  cues:['Pies muy separados (vista de frente).','Baja sobre una pierna con el talón en el suelo y la otra estirada, puntera arriba.','Pecho alto. Alterna lados.'],q:'cossack squat técnica'},
+band_pullapart:{name:'Band pull-apart',view:'front',props:[{k:'band'}],base:{th:176,sh:180,ft:90,th2:-176,sh2:180,ft2:-90},keys:[{ua:90,fa:90,ua2:-90,fa2:-90,al:.18,d:650,h:150},{ua:90,fa:90,ua2:-90,fa2:-90,al:1,d:650,h:350}],
+  cues:['Brazos estirados al frente a la altura del pecho (vista de frente).','Abre la goma juntando escápulas.','Controla la vuelta sin encoger los hombros.'],q:'band pull apart técnica'},
 pvc_passthrough:{name:'Pass-through con PVC',props:[{k:'pvc'}],keys:[{ua:155,fa:155,d:700,h:100},{ua:0,fa:0,d:700,h:100},{ua:-150,fa:-150,d:700,h:100},{ua:0,fa:0,d:700,h:100}],
   cues:['Agarre ancho y brazos estirados.','Pasa el palo por encima de la cabeza hasta la espalda sin doblar los codos.','Cierra el agarre poco a poco a medida que ganes movilidad.'],q:'pvc pass through'},
 scap_pullup:{name:'Scap pull-up',root:'hands',bar:[120,-15],props:[{k:'pullbar'}],keys:[{...HANG,d:600,h:150},{ua:16,fa:-16,t:-4,d:600,h:300}],
@@ -160,11 +160,13 @@ function match(item){if(item&&item.move&&M[item.move])return item.move;const n=n
 /* ---------- cinemática ---------- */
 function full(m,k){const b=m.base||{};const p={...D,...b,...k};for(const x of PAIR){const x2=x+'2';if(!(x2 in b)&&!(x2 in k))p[x2]=p[x]}return p}
 function solve(p,m){
-  const P={hip:[0,0]};
+  const P={hip:[0,0]};const fr=m.view==='front',al=p.al==null?1:p.al;
   P.sho=add(P.hip,p.t,L.t);P.head=add(P.sho,p.t+p.hn,L.neck+L.hr);
-  P.k1=add(P.hip,p.th,L.th);P.a1=add(P.k1,p.sh,L.sh);P.f1=add(P.a1,p.ft,L.foot);
-  P.k2=add(P.hip,p.th2,L.th);P.a2=add(P.k2,p.sh2,L.sh);P.f2=add(P.a2,p.ft2,L.foot);
-  P.e1=add(P.sho,p.ua,L.ua);P.h1=add(P.e1,p.fa,L.fa);P.e2=add(P.sho,p.ua2,L.ua);P.h2=add(P.e2,p.fa2,L.fa);
+  // de frente: cadera y hombros con anchura; miembro 1 = lado derecho de la pantalla
+  P.hR=fr?[9,0]:P.hip;P.hL=fr?[-9,0]:P.hip;P.sR=fr?[P.sho[0]+15,P.sho[1]]:P.sho;P.sL=fr?[P.sho[0]-15,P.sho[1]]:P.sho;
+  P.k1=add(P.hR,p.th,L.th);P.a1=add(P.k1,p.sh,L.sh);P.f1=add(P.a1,p.ft,L.foot*(fr?.7:1));
+  P.k2=add(P.hL,p.th2,L.th);P.a2=add(P.k2,p.sh2,L.sh);P.f2=add(P.a2,p.ft2,L.foot*(fr?.7:1));
+  P.e1=add(P.sR,p.ua,L.ua*al);P.h1=add(P.e1,p.fa,L.fa*al);P.e2=add(P.sL,p.ua2,L.ua*al);P.h2=add(P.e2,p.fa2,L.fa*al);
   let dx,dy;const root=m.root||'low';
   if(root==='hands'){dx=m.bar[0]-P.h1[0];dy=m.bar[1]-P.h1[1]}
   else if(root==='hip'){dx=p.hx;dy=p.hy}
@@ -208,8 +210,10 @@ function draw(m,P){
     if(q.k==='bike'){back+=`<circle cx="150" cy="${GY-30}" r="22" fill="none" stroke="${BK}" stroke-width="4"/>`+ln([110,GY],[150,GY-30],BK,4)+ln([95,122],[150,GY-30],BK,4)+ln([150,GY-30],[175,62],BK,4)+ln([80,GY],[190,GY],BK,4)+`<rect x="81" y="118" width="28" height="7" rx="3" fill="${BK}"/>`}
   }
   // miembros traseros
-  const limbs=`<g opacity=".42">${pl([P.hip,P.k2,P.a2,P.f2],INK,W-1)+pl([P.sho,P.e2,P.h2],INK,W-2)}</g>`;
-  front+=pl([P.sho,P.hip],INK,W+2)+pl([P.hip,P.k1,P.a1,P.f1],INK,W)+`<circle cx="${f(P.head[0])}" cy="${f(P.head[1])}" r="${L.hr+1}" fill="${INK}"/>`+pl([P.sho,P.e1,P.h1],INK,W-1);
+  let limbs;
+  if(m.view==='front'){limbs='';front+=`<path d="M${f(P.sL[0])} ${f(P.sL[1])} L${f(P.sR[0])} ${f(P.sR[1])} L${f(P.hR[0])} ${f(P.hR[1])} L${f(P.hL[0])} ${f(P.hL[1])}Z" fill="${INK}" stroke="${INK}" stroke-width="${W}" stroke-linejoin="round"/>`+pl([P.hR,P.k1,P.a1,P.f1],INK,W)+pl([P.hL,P.k2,P.a2,P.f2],INK,W)+`<circle cx="${f(P.head[0])}" cy="${f(P.head[1])}" r="${L.hr+1}" fill="${INK}"/>`+pl([P.sR,P.e1,P.h1],INK,W-1)+pl([P.sL,P.e2,P.h2],INK,W-1)}
+  else{limbs=`<g opacity=".42">${pl([P.hip,P.k2,P.a2,P.f2],INK,W-1)+pl([P.sho,P.e2,P.h2],INK,W-2)}</g>`;
+  front+=pl([P.sho,P.hip],INK,W+2)+pl([P.hip,P.k1,P.a1,P.f1],INK,W)+`<circle cx="${f(P.head[0])}" cy="${f(P.head[1])}" r="${L.hr+1}" fill="${INK}"/>`+pl([P.sho,P.e1,P.h1],INK,W-1)}
   for(const q of props){const at=q.at?P[q.at]:P.h1;
     if(q.k==='bar')over+=`<circle cx="${f(at[0])}" cy="${f(at[1])}" r="16" fill="none" stroke="${RED}" stroke-width="5"/><circle cx="${f(at[0])}" cy="${f(at[1])}" r="3" fill="${RED}"/>`;
     if(q.k==='kb')over+=`<path d="M${f(at[0]-5)} ${f(at[1]+3)} a5 5 0 1 1 10 0" fill="none" stroke="${RED}" stroke-width="3"/><circle cx="${f(at[0])}" cy="${f(at[1]+11)}" r="8.5" fill="${RED}"/>`;
