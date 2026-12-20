@@ -12,7 +12,7 @@ const rad=a=>a*Math.PI/180;
 const dir=a=>[Math.sin(rad(a)),-Math.cos(rad(a))];
 const add=(p,a,l)=>{const d=dir(a);return[p[0]+d[0]*l,p[1]+d[1]*l]};
 const lerp=(a,b,u)=>a+(b-a)*u;
-const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
+const EASE={io:u=>u<.5?2*u*u:1-((-2*u+2)**2)/2,in:u=>u*u,out:u=>1-(1-u)*(1-u)};
 
 /* posturas reutilizables */
 const ST={};                                         // de pie
@@ -78,7 +78,7 @@ db_snatch:{name:'Snatch con mancuerna',props:[{k:'db',at:'h1'}],keys:[{t:60,th:1
   cues:['Mancuerna entre los pies, espalda recta.','Extiende la cadera y tira con el codo alto, pegada al cuerpo.','Recibe con el brazo bloqueado y cambia de mano en cada repetición.'],q:'dumbbell snatch crossfit técnica'},
 kb_swing_ru:{name:'Kettlebell swing ruso',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,d:600,h:0},{t:-4,ua:90,fa:90,d:600,h:100}],
   cues:['Bisagra de cadera, no sentadilla.','La fuerza viene de extender la cadera; los brazos solo guían.','La pesa sube a la altura de los ojos.'],q:'russian kettlebell swing técnica'},
-kb_swing:{name:'Kettlebell swing',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,d:650,h:0},{t:5,ua:95,fa:95,d:380,h:0},{t:-4,ua:5,fa:5,d:300,h:100},{t:5,ua:95,fa:95,d:300,h:0}],
+kb_swing:{name:'Kettlebell swing',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:160,sh:192,ua:196,fa:200,e:'out',d:340,h:0},{t:5,ua:95,fa:95,e:'in',d:340,h:0},{t:-4,ua:5,fa:5,e:'out',d:340,h:60},{t:5,ua:95,fa:95,e:'in',d:340,h:0}],
   cues:['Bisagra de cadera y espalda neutra.','Extiende la cadera con fuerza.','Termina con la pesa sobre la cabeza y los brazos bloqueados (versión americana).'],q:'american kettlebell swing crossfit'},
 wall_ball:{name:'Wall ball',props:[{k:'wall'},{k:'ball'}],keys:[{...GOB,d:600,h:0},{...SQ,t:30,ua:185,fa:45,d:650,h:80},{ua:20,fa:15,lift:3,d:280,h:0,ball:[170,-5]},{ua:30,fa:30,d:300,h:0,ball:[185,-28]},{...GOB,d:450,h:120}],
   cues:['Balón a la altura de la barbilla, codos abajo.','Sentadilla completa y sube explosivo.','Lanza al objetivo con brazos y piernas a la vez, y recibe bajando directo a la siguiente sentadilla.'],q:'wall ball crossfit técnica'},
@@ -226,7 +226,7 @@ function poseAt(m,time){
   let t=time%tot,i=0;
   for(;i<ks.length;i++){const k=ks[i],seg=(k.h||0)+(ks[(i+1)%ks.length].d||500);if(t<seg)break;t-=seg}
   i=i%ks.length;const a=ks[i],b=ks[(i+1)%ks.length];
-  const hold=a.h||0;const u=t<hold?0:ease(Math.min(1,(t-hold)/(b.d||500)));
+  const hold=a.h||0;const u=t<hold?0:EASE[b.e||'io'](Math.min(1,(t-hold)/(b.d||500)));
   const pa=full(m,a),pb=full(m,b),p={};
   for(const key of new Set([...Object.keys(pa),...Object.keys(pb)])){const x=pa[key],y=pb[key];p[key]=typeof x==='number'&&typeof y==='number'?(ANG.has(key)?x+(((y-x)%360+540)%360-180)*u:lerp(x,y,u)):Array.isArray(x)&&Array.isArray(y)?[lerp(x[0],y[0],u),lerp(x[1],y[1],u)]:(u<.5?x:y)}
   if(pa.hx==null&&pb.hx==null)delete p.hx;
