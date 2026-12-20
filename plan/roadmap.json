@@ -1,0 +1,16 @@
+{"id":"roadmap","startDate":"2027-01-04","current":1,
+"note":"Mapa orientativo: Claude crea cada bloque al final del anterior y puede reordenar los bloques de skills según tus objetivos y progreso.",
+"phases":[{"id":1,"name":"Fase 1 · Base"},{"id":2,"name":"Fase 2 · Desarrollo"},{"id":3,"name":"Fase 3 · Rendimiento"}],
+"blocks":[
+{"n":1,"phase":1,"name":"Base y calibración","focus":"técnica, cargas de referencia y benchmarks"},
+{"n":2,"phase":1,"name":"Fuerza base","focus":"sentadilla, peso muerto, press y técnica de clean y snatch con poco peso"},
+{"n":3,"phase":1,"name":"Gimnásticos y motor","focus":"kipping, toes-to-bar, double-unders y trabajo aeróbico"},
+{"n":4,"phase":1,"name":"Consolidación y re-test","focus":"repetir los benchmarks del bloque 1"},
+{"n":5,"phase":2,"name":"Fuerza intensa","focus":"más intensidad, menos repeticiones"},
+{"n":6,"phase":2,"name":"Halterofilia","focus":"más volumen de clean, jerk y snatch"},
+{"n":7,"phase":2,"name":"Skills de tus objetivos","focus":"muscle-up, HSPU u otra prioridad del perfil"},
+{"n":8,"phase":2,"name":"Verano: motor y mantenimiento","focus":"2 días fijos, compatible con vacaciones"},
+{"n":9,"phase":3,"name":"Fuerza máxima","focus":"buscar nuevas marcas en los básicos"},
+{"n":10,"phase":3,"name":"Potencia y halterofilia pesada","focus":"cargas altas en clean y snatch"},
+{"n":11,"phase":3,"name":"METCONs largos e intensos","focus":"capacidad y ritmo en WODs de 15–30 min"},
+{"n":12,"phase":3,"name":"Test final y descarga","focus":"re-test del año antes de Navidad"}]}

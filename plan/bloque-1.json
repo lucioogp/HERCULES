@@ -1,0 +1,256 @@
+{
+  "meta": {
+    "id": "plan",
+    "blockName": "Bloque 1 · Base y calibración",
+    "blockGoal": "Cuatro semanas de CrossFit general para medir tu punto de partida (cargas, gimnásticos y motor) y construir una base sólida. La semana 1 calibra, las semanas 2 y 3 acumulan trabajo y la semana 4 descarga y vuelve a medir.",
+    "startDate": "2027-01-04",
+    "coachNotes": "Las cargas de fuerza se calculan sobre tu 1RM estimado, que la app saca de las series que registres en la semana 1. Hasta entonces, guíate por el RPE (esfuerzo de 1 a 10). Si no dejas feedback en un ejercicio, entiendo que fue bien. La sesión C es opcional: hazla si la semana lo permite.",
+    "changelog": [
+      { "date": "2026-12-20", "by": "Claude", "text": "Rutina inicial creada: bloque de 4 semanas con 3 sesiones por semana (la C opcional), máximo 60 minutos cada una." }
+    ]
+  },
+  "sessions": [
+    {
+      "id": "s01", "order": 1, "week": 1, "label": "A", "optional": false,
+      "title": "Sentadilla y motor", "focus": "Pierna · METCON corto",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Remo", "detail": "250 m suave" },
+          { "id": "e2", "name": "Sentadillas al aire", "detail": "10" },
+          { "id": "e3", "name": "Pass-through con PVC", "detail": "10" },
+          { "id": "e4", "name": "Inchworms", "detail": "5" },
+          { "id": "e5", "name": "Puente de glúteo", "detail": "10" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 18, "format": "5 series de 5, subiendo", "notes": "Sube carga en cada serie hasta un 5RM técnico (RPE 8). Descansa 2 min entre series. Esta sesión calibra tus cargas.", "items": [
+          { "id": "e6", "name": "Sentadilla trasera", "detail": "5 × 5 subiendo hasta RPE 8", "track": "sets", "sets": 5, "reps": 5, "ref": "back_squat", "rpe": "8" } ] },
+        { "id": "b3", "kind": "wod", "title": "Calibración", "minutes": 12, "format": "AMRAP 12′", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "Ritmo que puedas sostener los 12 minutos. Anota rondas + repeticiones.", "items": [
+          { "id": "e7", "name": "Wall balls", "detail": "10 · 9/6 kg" },
+          { "id": "e8", "name": "Kettlebell swings rusos", "detail": "10 · 24/16 kg" },
+          { "id": "e9", "name": "Carrera", "detail": "200 m" } ] },
+        { "id": "b4", "kind": "accessory", "title": "Core", "minutes": 6, "format": "3 rondas", "items": [
+          { "id": "e10", "name": "Hollow hold", "detail": "30″" },
+          { "id": "e11", "name": "Superman", "detail": "10" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e12", "name": "Movilidad de cadera y tobillo", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s02", "order": 2, "week": 1, "label": "B", "optional": false,
+      "title": "Press y gimnásticos", "focus": "Empuje · tirón · test",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Bici o remo", "detail": "300 m / 1′" },
+          { "id": "e2", "name": "Band pull-aparts", "detail": "10" },
+          { "id": "e3", "name": "Scap pull-ups", "detail": "10" },
+          { "id": "e4", "name": "Flexiones", "detail": "10" },
+          { "id": "e5", "name": "Sentadilla goblet", "detail": "5" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 15, "format": "5 series de 5, subiendo", "notes": "Sube hasta un 5RM técnico (RPE 8). Glúteos y abdomen apretados, sin arquear la espalda.", "items": [
+          { "id": "e6", "name": "Press estricto", "detail": "5 × 5 subiendo hasta RPE 8", "track": "sets", "sets": 5, "reps": 5, "ref": "strict_press", "rpe": "8" } ] },
+        { "id": "b3", "kind": "skill", "title": "Test de dominadas", "minutes": 8, "notes": "Una sola serie de dominadas estrictas, sin kipping. Si aún no salen, anota 0 y haz 3 × 8 ring rows. Después, 3 × 5 balanceos de kipping para técnica.", "items": [
+          { "id": "e7", "name": "Dominadas estrictas máx.", "detail": "1 serie", "track": "value", "ref": "max_strict_pullups" },
+          { "id": "e8", "name": "Kip swings", "detail": "3 × 5" } ] },
+        { "id": "b4", "kind": "wod", "title": "Fran", "minutes": 10, "format": "21-15-9 por tiempo · cap 10′", "resultType": "time", "benchmark": "fran", "notes": "Escala la barra a una carga con la que puedas hacer 9 o más thrusters seguidos sin parar. Dominadas → con banda o ring rows si hace falta.", "items": [
+          { "id": "e9", "name": "Thrusters", "detail": "Rx 43/30 kg" },
+          { "id": "e10", "name": "Dominadas", "detail": "kipping o escaladas" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e11", "name": "Estiramiento de hombro y dorsal", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s03", "order": 3, "week": 1, "label": "C", "optional": true,
+      "title": "Peso muerto e intervalos", "focus": "Cadena posterior · motor",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "3 rondas", "items": [
+          { "id": "e1", "name": "Remo", "detail": "10 cal" },
+          { "id": "e2", "name": "Good mornings con barra vacía", "detail": "10" },
+          { "id": "e3", "name": "Zancadas", "detail": "10" },
+          { "id": "e4", "name": "Peso muerto con barra vacía", "detail": "5" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 15, "format": "5 series de 5, subiendo", "notes": "Sube hasta un 5RM técnico (RPE 8). Espalda neutra; si se redondea, esa es tu última serie.", "items": [
+          { "id": "e5", "name": "Peso muerto", "detail": "5 × 5 subiendo hasta RPE 8", "track": "sets", "sets": 5, "reps": 5, "ref": "deadlift", "rpe": "8" } ] },
+        { "id": "b3", "kind": "wod", "title": "EMOM 16′", "minutes": 16, "format": "EMOM 16′ · 4 rondas", "resultType": "none", "notes": "Cada minuto empieza una estación. Si no terminas en 45″, baja las repeticiones.", "items": [
+          { "id": "e6", "name": "Min 1 · Remo", "detail": "12/10 cal" },
+          { "id": "e7", "name": "Min 2 · Burpees", "detail": "10" },
+          { "id": "e8", "name": "Min 3 · Snatch alterno con mancuerna", "detail": "12 · 22,5/15 kg" },
+          { "id": "e9", "name": "Min 4 · Descanso", "detail": "" } ] },
+        { "id": "b4", "kind": "accessory", "title": "Accesorio", "minutes": 7, "format": "3 rondas", "items": [
+          { "id": "e10", "name": "Remo con mancuerna", "detail": "10 por brazo" },
+          { "id": "e11", "name": "Abmat sit-ups", "detail": "15" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e12", "name": "Isquios y espalda baja", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s04", "order": 4, "week": 2, "label": "A", "optional": false,
+      "title": "Sentadilla 5×5 y toes-to-bar", "focus": "Pierna · gimnásticos",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "3 rondas", "items": [
+          { "id": "e1", "name": "Carrera", "detail": "200 m" },
+          { "id": "e2", "name": "Sentadillas al aire", "detail": "10" },
+          { "id": "e3", "name": "Inchworm + flexión", "detail": "5" },
+          { "id": "e4", "name": "Cossack squats", "detail": "10" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 16, "format": "5 × 5 al 75%", "notes": "Misma carga en las 5 series. Descanso 2′.", "items": [
+          { "id": "e5", "name": "Sentadilla trasera", "detail": "5 × 5 al 75%", "track": "sets", "sets": 5, "reps": 5, "ref": "back_squat", "pct": 75, "rpe": "7" } ] },
+        { "id": "b3", "kind": "skill", "title": "Técnica", "minutes": 8, "notes": "5′ de práctica del kip en la barra y después 3 series de máximo con buena técnica. Escala: knee raises.", "items": [
+          { "id": "e6", "name": "Toes-to-bar", "detail": "3 × máx. de calidad" } ] },
+        { "id": "b4", "kind": "wod", "title": "AMRAP 14′", "minutes": 14, "format": "AMRAP 14′", "resultType": "rounds", "items": [
+          { "id": "e7", "name": "Toes-to-bar", "detail": "8 (o knee raises)" },
+          { "id": "e8", "name": "Box jumps", "detail": "10 · 60/50 cm" },
+          { "id": "e9", "name": "Wall balls", "detail": "12 · 9/6 kg" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e10", "name": "Cuádriceps, cadera y core", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s05", "order": 5, "week": 2, "label": "B", "optional": false,
+      "title": "Power clean y press", "focus": "Halterofilia · empuje",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "notes": "2 rondas de 10 cal de bici y después progresión con barra vacía.", "items": [
+          { "id": "e1", "name": "Bici", "detail": "2 × 10 cal" },
+          { "id": "e2", "name": "Progresión con barra vacía", "detail": "hang muscle clean, front squat, hang power clean · 5 de cada" } ] },
+        { "id": "b2", "kind": "skill", "title": "Técnica de power clean", "minutes": 12, "format": "6 × 3 subiendo", "notes": "La técnica manda: sube solo si las 3 repeticiones salen limpias (RPE 6-7).", "items": [
+          { "id": "e3", "name": "Power clean", "detail": "6 × 3 subiendo", "track": "sets", "sets": 6, "reps": 3, "ref": "power_clean", "rpe": "6-7" } ] },
+        { "id": "b3", "kind": "strength", "title": "Fuerza", "minutes": 10, "format": "4 × 6 al 70%", "items": [
+          { "id": "e4", "name": "Press estricto", "detail": "4 × 6 al 70%", "track": "sets", "sets": 4, "reps": 6, "ref": "strict_press", "pct": 70, "rpe": "7" } ] },
+        { "id": "b4", "kind": "wod", "title": "3 rondas", "minutes": 12, "format": "3 rondas por tiempo · cap 12′", "resultType": "time", "items": [
+          { "id": "e5", "name": "Carrera", "detail": "400 m" },
+          { "id": "e6", "name": "Power cleans", "detail": "9 · 40/30 kg" },
+          { "id": "e7", "name": "Flexiones", "detail": "12" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e8", "name": "Muñecas, hombros y dorsal", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s06", "order": 6, "week": 2, "label": "C", "optional": true,
+      "title": "Peso muerto y motor largo", "focus": "Cadena posterior · aeróbico",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 8, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Remo", "detail": "300 m" },
+          { "id": "e2", "name": "Kettlebell deadlift", "detail": "10" },
+          { "id": "e3", "name": "Bird dogs", "detail": "10" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 14, "format": "5 × 5 al 75%", "items": [
+          { "id": "e4", "name": "Peso muerto", "detail": "5 × 5 al 75%", "track": "sets", "sets": 5, "reps": 5, "ref": "deadlift", "pct": 75, "rpe": "7" } ] },
+        { "id": "b3", "kind": "wod", "title": "AMRAP 20′", "minutes": 20, "format": "AMRAP 20′ a ritmo constante", "resultType": "rounds", "notes": "Ritmo en el que podrías hablar a frases cortas. No es un sprint.", "items": [
+          { "id": "e5", "name": "Remo", "detail": "15 cal" },
+          { "id": "e6", "name": "Kettlebell swings", "detail": "12 · 24/16 kg" },
+          { "id": "e7", "name": "Burpees", "detail": "9" },
+          { "id": "e8", "name": "Zancadas goblet", "detail": "6 por pierna" } ] },
+        { "id": "b4", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e9", "name": "Caminar y respirar + isquios", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s07", "order": 7, "week": 3, "label": "A", "optional": false,
+      "title": "Sentadilla pesada y doble comba", "focus": "Pierna · cuerda",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Comba simple", "detail": "1′" },
+          { "id": "e2", "name": "Sentadilla goblet con pausa", "detail": "8" },
+          { "id": "e3", "name": "Spiderman lunge", "detail": "5 por lado" },
+          { "id": "e4", "name": "Pogo jumps", "detail": "20" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 16, "format": "5 × 4 al 80%", "notes": "Descanso 2-3′. Si la última serie de la semana 2 fue fácil, esta debería salir firme.", "items": [
+          { "id": "e5", "name": "Sentadilla trasera", "detail": "5 × 4 al 80%", "track": "sets", "sets": 5, "reps": 4, "ref": "back_squat", "pct": 80, "rpe": "8" } ] },
+        { "id": "b3", "kind": "skill", "title": "Técnica", "minutes": 8, "notes": "Bloques de 30″ de práctica y 30″ de descanso. Si aún no salen, practica 3 saltos simples + 1 intento de doble.", "items": [
+          { "id": "e6", "name": "Double unders", "detail": "8′ de práctica" } ] },
+        { "id": "b4", "kind": "wod", "title": "3 rondas", "minutes": 12, "format": "3 rondas por tiempo · cap 12′", "resultType": "time", "items": [
+          { "id": "e7", "name": "Double unders", "detail": "40 (o 80 simples)" },
+          { "id": "e8", "name": "Wall balls", "detail": "15 · 9/6 kg" },
+          { "id": "e9", "name": "Zancadas alternas con mancuernas", "detail": "10 · 2 × 15/10 kg" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e10", "name": "Gemelos, cuádriceps y cadera", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s08", "order": 8, "week": 3, "label": "B", "optional": false,
+      "title": "Push press y snatch", "focus": "Empuje · halterofilia",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "notes": "2 rondas de 10 cal de remo y después progresión de snatch con PVC y barra vacía.", "items": [
+          { "id": "e1", "name": "Remo", "detail": "2 × 10 cal" },
+          { "id": "e2", "name": "Progresión de snatch", "detail": "overhead squat, snatch balance, hang muscle snatch · 5 de cada" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 12, "format": "5 × 3 subiendo", "notes": "Sube hasta un triple pesado pero rápido (RPE 8).", "items": [
+          { "id": "e3", "name": "Push press", "detail": "5 × 3 subiendo hasta RPE 8", "track": "sets", "sets": 5, "reps": 3, "ref": "push_press", "rpe": "8" } ] },
+        { "id": "b3", "kind": "skill", "title": "Técnica de snatch", "minutes": 10, "format": "6 × 2 ligero", "notes": "Carga ligera; busca recepción rápida y estable.", "items": [
+          { "id": "e4", "name": "Hang power snatch", "detail": "6 × 2", "track": "sets", "sets": 6, "reps": 2, "ref": "hang_power_snatch", "rpe": "6" } ] },
+        { "id": "b4", "kind": "wod", "title": "AMRAP 12′", "minutes": 12, "format": "AMRAP 12′", "resultType": "rounds", "items": [
+          { "id": "e5", "name": "Dominadas", "detail": "6 (o 10 ring rows)" },
+          { "id": "e6", "name": "Push press", "detail": "9 · 40/27,5 kg" },
+          { "id": "e7", "name": "Abmat sit-ups", "detail": "12" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e8", "name": "Hombros y dorsal", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s09", "order": 9, "week": 3, "label": "C", "optional": true,
+      "title": "Peso muerto e intervalos de remo", "focus": "Cadena posterior · motor",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 8, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Remo", "detail": "250 m" },
+          { "id": "e2", "name": "Good mornings", "detail": "10" },
+          { "id": "e3", "name": "Burpees", "detail": "5" } ] },
+        { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 14, "format": "4 × 4 al 80%", "items": [
+          { "id": "e4", "name": "Peso muerto", "detail": "4 × 4 al 80%", "track": "sets", "sets": 4, "reps": 4, "ref": "deadlift", "pct": 80, "rpe": "8" } ] },
+        { "id": "b3", "kind": "wod", "title": "Intervalos", "minutes": 16, "format": "4 × (3′ trabajo / 1′ descanso)", "resultType": "reps", "notes": "En cada intervalo: 300 m de remo y burpees hasta que acabe el tiempo. Anota el total de burpees.", "items": [
+          { "id": "e5", "name": "Remo", "detail": "300 m" },
+          { "id": "e6", "name": "Burpees", "detail": "máx. en el tiempo restante" } ] },
+        { "id": "b4", "kind": "accessory", "title": "Accesorio", "minutes": 6, "format": "3 rondas", "items": [
+          { "id": "e7", "name": "Farmer carry", "detail": "30 m · pesado" },
+          { "id": "e8", "name": "Plancha lateral", "detail": "20″ por lado" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e9", "name": "Espalda baja y cadera", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s10", "order": 10, "week": 4, "label": "A", "optional": false,
+      "title": "Re-test: sentadilla y Calibración", "focus": "Test · pierna",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Remo", "detail": "250 m" },
+          { "id": "e2", "name": "Sentadillas al aire", "detail": "10" },
+          { "id": "e3", "name": "Pass-through con PVC", "detail": "10" },
+          { "id": "e4", "name": "Puente de glúteo", "detail": "10" } ] },
+        { "id": "b2", "kind": "strength", "title": "Test de fuerza", "minutes": 18, "format": "Subir hasta un 3RM", "notes": "Series de 3 subiendo hasta un triple máximo con buena técnica (RPE 9). Usa un compañero o los seguros del rack.", "items": [
+          { "id": "e5", "name": "Sentadilla trasera", "detail": "subir hasta 3RM", "track": "sets", "sets": 6, "reps": 3, "ref": "back_squat", "rpe": "9" } ] },
+        { "id": "b3", "kind": "wod", "title": "Calibración", "minutes": 12, "format": "AMRAP 12′ · repetición", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "El mismo WOD de la semana 1. Compara tu resultado.", "items": [
+          { "id": "e6", "name": "Wall balls", "detail": "10 · 9/6 kg" },
+          { "id": "e7", "name": "Kettlebell swings rusos", "detail": "10 · 24/16 kg" },
+          { "id": "e8", "name": "Carrera", "detail": "200 m" } ] },
+        { "id": "b4", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 6, "items": [
+          { "id": "e9", "name": "Movilidad de cadera y tobillo", "detail": "6′" } ] }
+      ]
+    },
+    {
+      "id": "s11", "order": 11, "week": 4, "label": "B", "optional": false,
+      "title": "Re-test: press y dominadas", "focus": "Test · tren superior",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Bici", "detail": "1′" },
+          { "id": "e2", "name": "Band pull-aparts", "detail": "10" },
+          { "id": "e3", "name": "Scap pull-ups", "detail": "10" },
+          { "id": "e4", "name": "Flexiones", "detail": "10" } ] },
+        { "id": "b2", "kind": "strength", "title": "Test de fuerza", "minutes": 15, "format": "Subir hasta un 3RM", "items": [
+          { "id": "e5", "name": "Press estricto", "detail": "subir hasta 3RM", "track": "sets", "sets": 6, "reps": 3, "ref": "strict_press", "rpe": "9" } ] },
+        { "id": "b3", "kind": "skill", "title": "Re-test de dominadas", "minutes": 6, "notes": "Una serie máxima de dominadas estrictas.", "items": [
+          { "id": "e6", "name": "Dominadas estrictas máx.", "detail": "1 serie", "track": "value", "ref": "max_strict_pullups" } ] },
+        { "id": "b4", "kind": "wod", "title": "EMOM 10′", "minutes": 10, "format": "EMOM 10′ · técnica bajo fatiga", "resultType": "none", "items": [
+          { "id": "e7", "name": "Minutos impares · Power cleans", "detail": "4 · 50% de tu mejor clean" },
+          { "id": "e8", "name": "Minutos pares · Burpees", "detail": "8" } ] },
+        { "id": "b5", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 5, "items": [
+          { "id": "e9", "name": "Hombros y dorsal", "detail": "5′" } ] }
+      ]
+    },
+    {
+      "id": "s12", "order": 12, "week": 4, "label": "C", "optional": true,
+      "title": "Re-test: peso muerto y 2.000 m de remo", "focus": "Test · motor",
+      "blocks": [
+        { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
+          { "id": "e1", "name": "Remo progresivo", "detail": "500 m" },
+          { "id": "e2", "name": "Good mornings con barra vacía", "detail": "10" },
+          { "id": "e3", "name": "Peso muerto con barra vacía", "detail": "5" } ] },
+        { "id": "b2", "kind": "strength", "title": "Test de fuerza", "minutes": 15, "format": "Subir hasta un 3RM", "items": [
+          { "id": "e4", "name": "Peso muerto", "detail": "subir hasta 3RM", "track": "sets", "sets": 6, "reps": 3, "ref": "deadlift", "rpe": "9" } ] },
+        { "id": "b3", "kind": "wod", "title": "Remo 2.000 m", "minutes": 12, "format": "Por tiempo", "resultType": "time", "benchmark": "row_2k", "notes": "Sal controlado los primeros 500 m y aprieta en los últimos 500 m.", "items": [
+          { "id": "e5", "name": "Remo", "detail": "2.000 m" } ] },
+        { "id": "b4", "kind": "cooldown", "title": "Vuelta a la calma", "minutes": 8, "items": [
+          { "id": "e6", "name": "Remo muy suave + isquios", "detail": "8′" } ] }
+      ]
+    }
+  ]
+}
