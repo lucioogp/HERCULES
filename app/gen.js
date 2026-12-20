@@ -130,7 +130,7 @@ function decide(A){
   else if(A.wods.capped>=2){wodMin=-2;wodMode='scaled';why('WODs',`No terminaste ${A.wods.capped} WODs: los acorto 2 minutos y uso la versión escalada.`)}
   else why('WODs',sr==null?'Sin resultados aún: Rx como referencia, escala si lo necesitas.':`Hiciste ${A.wods.scaled} de ${A.wods.n} WODs escalados: ${wodMode==='scaled'?'te marco la versión escalada':'te marco Rx'}.`);
   if(A.classesPerWeek>=2){why('Clases del box',`${kgs(A.classesPerWeek)} clases por semana: la sesión C será aeróbica suave para no repetir intensidad.`)}
-  const b=A.bench.calibracion_1;if(b&&b.n>1)why('Motor',b.last>b.first?'Mejoraste la Calibración 1: el motor responde, subo un poco la duración.':'La Calibración 1 no mejoró: más trabajo aeróbico en la C.');
+  const b=A.bench.calibracion_1;if(b&&b.n>1)why('Motor',b.last>b.first?'Mejoraste la Calibración: el motor responde, subo un poco la duración.':'La Calibración no mejoró: más trabajo aeróbico en la C.');
   const easyAero=A.classesPerWeek>=2||(b&&b.n>1&&b.last<=b.first);
   return{R,third,vol,lifts,pull,du,t2bLvl,wodMode,wodMin,easyAero,rx:prof.rxCategory==='Femeninas'?1:0}}
 

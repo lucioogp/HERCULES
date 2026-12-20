@@ -22,7 +22,7 @@
           { "id": "e5", "name": "Puente de glúteo", "detail": "10" } ] },
         { "id": "b2", "kind": "strength", "title": "Fuerza", "minutes": 18, "format": "5 series de 5, subiendo", "notes": "Sube carga en cada serie hasta un 5RM técnico (RPE 8). Descansa 2 min entre series. Esta sesión calibra tus cargas.", "items": [
           { "id": "e6", "name": "Sentadilla trasera", "detail": "5 × 5 subiendo hasta RPE 8", "track": "sets", "sets": 5, "reps": 5, "ref": "back_squat", "rpe": "8" } ] },
-        { "id": "b3", "kind": "wod", "title": "Calibración 1", "minutes": 12, "format": "AMRAP 12′", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "Ritmo que puedas sostener los 12 minutos. Anota rondas + repeticiones.", "items": [
+        { "id": "b3", "kind": "wod", "title": "Calibración", "minutes": 12, "format": "AMRAP 12′", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "Ritmo que puedas sostener los 12 minutos. Anota rondas + repeticiones.", "items": [
           { "id": "e7", "name": "Wall balls", "detail": "10 · 9/6 kg" },
           { "id": "e8", "name": "Kettlebell swings rusos", "detail": "10 · 24/16 kg" },
           { "id": "e9", "name": "Carrera", "detail": "200 m" } ] },
@@ -199,7 +199,7 @@
     },
     {
       "id": "s10", "order": 10, "week": 4, "label": "A", "optional": false,
-      "title": "Re-test: sentadilla y Calibración 1", "focus": "Test · pierna",
+      "title": "Re-test: sentadilla y Calibración", "focus": "Test · pierna",
       "blocks": [
         { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
           { "id": "e1", "name": "Remo", "detail": "250 m" },
@@ -208,7 +208,7 @@
           { "id": "e4", "name": "Puente de glúteo", "detail": "10" } ] },
         { "id": "b2", "kind": "strength", "title": "Test de fuerza", "minutes": 18, "format": "Subir hasta un 3RM", "notes": "Series de 3 subiendo hasta un triple máximo con buena técnica (RPE 9). Usa un compañero o los seguros del rack.", "items": [
           { "id": "e5", "name": "Sentadilla trasera", "detail": "subir hasta 3RM", "track": "sets", "sets": 6, "reps": 3, "ref": "back_squat", "rpe": "9" } ] },
-        { "id": "b3", "kind": "wod", "title": "Calibración 1", "minutes": 12, "format": "AMRAP 12′ · repetición", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "El mismo WOD de la semana 1. Compara tu resultado.", "items": [
+        { "id": "b3", "kind": "wod", "title": "Calibración", "minutes": 12, "format": "AMRAP 12′ · repetición", "resultType": "rounds", "benchmark": "calibracion_1", "notes": "El mismo WOD de la semana 1. Compara tu resultado.", "items": [
           { "id": "e6", "name": "Wall balls", "detail": "10 · 9/6 kg" },
           { "id": "e7", "name": "Kettlebell swings rusos", "detail": "10 · 24/16 kg" },
           { "id": "e8", "name": "Carrera", "detail": "200 m" } ] },
