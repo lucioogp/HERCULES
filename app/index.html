@@ -264,6 +264,7 @@ function tDays(){const d=S.profile?.trainDays;return Array.isArray(d)&&d.length?
 function addD(s,n){const a=parseD(s);a.setDate(a.getDate()+n);return ymd(a)}
 function planDate(s){const st=S.meta?.startDate;if(!st)return null;const same=S.sessions.filter(x=>x.week===s.week).sort((x,y)=>(x.order||0)-(y.order||0));const i=Math.max(0,same.findIndex(x=>x.id===s.id));const td=tDays();
   const off=i<td.length?td[i]:Math.min(6,td[td.length-1]+(i-td.length+1));return addD(st,(s.week-1)*7+off)}
+const fcs=x=>String(x||'').split(' · ').map(t=>t.charAt(0).toUpperCase()+t.slice(1)).join(' · ').replace(/\bmetcons?\b/gi,m=>m.toUpperCase().replace('METCONS','METCONs'));
 const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
 const fmtDL=s=>s?parseD(s).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'}):'';
 function daysTo(s){return Math.round((parseD(s)-parseD(today()))/864e5)}
@@ -336,7 +337,7 @@ function vHoy(){
   else if(!n)h+=`<div class="hero"><span class="k">${esc(S.meta?.blockName||'Bloque')}</span><h1>Bloque completado</h1><p>Buen trabajo. ${genAvail()?`El algoritmo calcula el bloque ${genTarget()} a partir de tus registros, tests y opciones marcadas.`:'Pide a Claude el siguiente bloque a partir de tus registros y feedback.'}</p>${genAvail()?`<button class="btn" data-act="gen">Crear el bloque ${genTarget()}</button>`:`<button class="btn" data-act="adapt" data-mode="next">Generar siguiente bloque</button>`}</div>`;
   else{const lg=logOf(n.id);const ip=lg?.status==='in_progress';
     h+=`<section class="hero"><span class="k">${ip?'Sesión en curso':'Próxima sesión'} · Semana ${esc(n.week)} · Sesión ${esc(n.label)}${n.optional?' (opcional)':''}</span>
-    <h1>${esc(n.title)}</h1><p>${planDate(n)?'Prevista el '+fmtDL(planDate(n))+' · ':''}${esc(n.focus||'')} · ${mins(n)} min de trabajo</p>${blockBar(n,true)}
+    <h1>${esc(n.title)}</h1><p>${planDate(n)?'Prevista el '+fmtDL(planDate(n))+' · ':''}${esc(fcs(n.focus))} · ${mins(n)} min de trabajo</p>${blockBar(n,true)}
     <div class="row"><button class="btn" data-act="start" data-id="${esc(n.id)}">${ip?'Continuar':'Empezar entrenamiento'}</button><button class="btn ghost" data-act="open" data-id="${esc(n.id)}">Ver sesión</button></div></section>`}
   if(S.sessions.length)h+=calCard();
   const done=Object.values(S.logs).filter(l=>l.status==='done');
@@ -363,7 +364,7 @@ function vRoad(){const r=S.road;if(!r||!Array.isArray(r.blocks))return'';const c
   const dt=i=>{const a=new Date(st);a.setDate(a.getDate()+28*(i-1));const b=new Date(a);b.setDate(b.getDate()+27);return fmtD(ymd(a))+' – '+fmtD(ymd(b))};
   let h=`<details class="card road"><summary><b>Plan del año</b><span class="mute small"> · bloque ${cur} de ${r.blocks.length}</span></summary>${r.note?`<p class="small mute">${esc(r.note)}</p>`:''}`;
   for(const ph of r.phases||[]){h+=`<h3 class="rph">${esc(ph.name)}</h3><ol class="rbl">`;
-    for(const b of r.blocks.filter(b=>b.phase===ph.id))h+=`<li class="${b.n<cur?'past':b.n===cur?'now':''}"><span class="rn">${b.n}</span><div><b>${esc(b.name)}</b>${b.n===cur?' <span class="pill">Ahora</span>':''}<div class="small mute">${dt(b.n)}${b.focus?' · '+esc(b.focus):''}</div></div></li>`;
+    for(const b of r.blocks.filter(b=>b.phase===ph.id))h+=`<li class="${b.n<cur?'past':b.n===cur?'now':''}"><span class="rn">${b.n}</span><div><b>${esc(b.name)}</b>${b.n===cur?' <span class="pill">Ahora</span>':''}<div class="small mute">${dt(b.n)}${b.focus?' · '+esc(cap(b.focus)):''}</div></div></li>`;
     h+='</ol>'}
   return h+`<p class="small mute" style="margin-bottom:0">Cada bloque tiene 4 semanas: 3 de carga y 1 de descarga con test. Claude crea el siguiente a partir de tus registros.</p></details>`}
 function vRutina(){
@@ -378,7 +379,7 @@ function vRutina(){
     h+=`<div class="wk"><h2>Semana ${esc(w)}</h2><span class="mute small">${weekRange(w)}</span></div>`;
     h+=ss.map(s=>{const l=logOf(s.id);const st=l?.status;const cls=st==='done'?'done':st==='skipped'?'skip':(n&&n.id===s.id?'next':'');
       const tag=st==='done'?`<span class="pill">Hecha ${fmtD(l.date)}</span>`:st==='skipped'?`<span class="pill">Saltada</span>`:st==='in_progress'?`<span class="pill">En curso</span>`:s.optional?`<span class="pill">Opcional</span>`:'';
-      return`<button class="ses ${cls}" data-act="open" data-id="${esc(s.id)}"><span class="lab">${st==='done'?'✓':esc(s.label)}</span><span class="t"><b>${esc(s.title)}</b><span>${esc(s.focus||'')} · ${mins(s)} min</span></span>${tag}</button>`}).join('')}
+      return`<button class="ses ${cls}" data-act="open" data-id="${esc(s.id)}"><span class="lab">${st==='done'?'✓':esc(s.label)}</span><span class="t"><b>${esc(s.title)}</b><span>${esc(fcs(s.focus))} · ${mins(s)} min</span></span>${tag}</button>`}).join('')}
   const cl=(m.changelog||[]).slice().reverse();
   if(cl.length)h+=`<div class="card" style="margin-top:20px"><h3>Historial de ajustes</h3><ul class="clean log small">${cl.slice(0,12).map(c=>`<li><b>${fmtD(c.date)}</b> · ${esc(c.text)}</li>`).join('')}</ul></div>`;
   return h}
@@ -391,7 +392,7 @@ function vSession(id){
   if(!s)return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">Esta sesión ya no existe en la rutina.</p>`;
   const l=logOf(id);let h=`<button class="back" style="display:block" data-act="close">‹ Volver</button>
   <span class="mute small">Semana ${esc(s.week)} · Sesión ${esc(s.label)}${s.optional?' · opcional':''} · ${planDate(s)?'prevista el '+fmtDL(planDate(s)):weekRange(s.week)}</span><h1 style="font-size:34px;margin:4px 0 6px">${esc(s.title)}</h1>
-  <p class="mute" style="margin:0 0 12px">${esc(s.focus||'')} · ${mins(s)} min de trabajo</p>`;
+  <p class="mute" style="margin:0 0 12px">${esc(fcs(s.focus))} · ${mins(s)} min de trabajo</p>`;
   if(l&&['done','skipped'].includes(l.status))h+=`<label class="f" style="max-width:240px"><span>${l.status==='done'?'Fecha en que la hiciste':'Fecha en que la saltaste'}</span><input class="txt" type="date" data-ld="${esc(id)}" value="${esc(l.date||'')}" max="${today()}"></label>`;
   if(l?.status==='done')h+=`<div class="banner"><b>Hecha el ${fmtD(l.date)}</b>${l.rpe?' · RPE '+esc(l.rpe):''}${l.durationMin?' · '+esc(l.durationMin)+' min':''}${l.tags?.length?`<br><span class="small">${esc(tagTxt(l.tags,GTAG))}</span>`:''}${l.note?`<br><span class="small">${esc(l.note)}</span>`:''}</div>`;
   for(const b of s.blocks){const w=l?.wods?.[b.id];

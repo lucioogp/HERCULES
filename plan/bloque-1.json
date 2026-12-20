@@ -12,7 +12,7 @@
   "sessions": [
     {
       "id": "s01", "order": 1, "week": 1, "label": "A", "optional": false,
-      "title": "Sentadilla y motor", "focus": "Pierna · metcon corto",
+      "title": "Sentadilla y motor", "focus": "Pierna · METCON corto",
       "blocks": [
         { "id": "b1", "kind": "warmup", "title": "Calentamiento", "minutes": 10, "format": "2 rondas", "items": [
           { "id": "e1", "name": "Remo", "detail": "250 m suave" },
