@@ -230,11 +230,16 @@ function parseVal(str,u){const s=String(str||'').trim();if(!s)return null;
   return num(s)}
 const e1rm=(kg,reps)=>reps<=1?kg:kg*(1+Math.min(reps,10)/30);
 function prName(id){return S.prs[id]?.name||MOVES[id]?.name||id}
+const PROF_LIFT={back_squat:'back_squat',front_squat:'front_squat',deadlift:'deadlift',strict_press:'press',bench_press:'bench',power_clean:'clean',snatch:'snatch'};
+function rangeKg(v){if(!v||v==='Sin probar')return null;if(/barra/.test(v))return 20;const m=String(v).match(/(\d+)\D+(\d+)/);if(m)return(+m[1]+ +m[2])/2;const o=String(v).match(/(\d+)/);return o?+o[1]:null}
+/* 1RM de referencia: tu marca real; si aún no hay, el rango de tu perfil */
+function oneRM(ref){const p=S.prs[ref];if(p?.best&&unitOf(ref,p)==='kg')return{v:p.best,src:'pr'};const k=PROF_LIFT[ref];const r=k&&rangeKg(S.profile?.lifts?.[k]);return r?{v:r,src:'perfil'}:null}
 function suggest(it){
-  if(!it.ref||!it.pct)return'';const p=S.prs[it.ref];
-  if(!p||unitOf(it.ref,p)!=='kg'||!p.best)return'Sin 1RM aún: guíate por RPE '+(it.rpe||'7');
-  return '≈ '+kgs(r25(p.best*it.pct/100))+' kg ('+it.pct+'% de '+kgs(p.best)+' kg)'}
-function sugKg(it){const p=S.prs[it.ref];return it.pct&&p?.best&&unitOf(it.ref,p)==='kg'?r25(p.best*it.pct/100):''}
+  if(!it.ref)return'';const o=oneRM(it.ref);
+  if(!it.pct){if(it.rpe&&o&&it.track==='sets')return`Sube hasta RPE ${it.rpe} · empieza en ≈ ${kgs(Math.max(20,r25(o.v*0.5)))} kg (1RM ${o.src==='pr'?'':'estimado de tu perfil '}≈ ${kgs(o.v)} kg)`;return''}
+  if(!o)return'Sin 1RM aún: guíate por RPE '+(it.rpe||'7');
+  return '≈ '+kgs(Math.max(20,r25(o.v*it.pct/100)))+' kg ('+it.pct+'% de '+kgs(o.v)+' kg'+(o.src==='perfil'?', estimado de tu perfil':'')+')'}
+function sugKg(it){if(!it.ref)return'';const o=oneRM(it.ref);if(!o)return'';if(it.pct)return Math.max(20,r25(o.v*it.pct/100));return''}
 
 /* ---------- db ---------- */
 const chains={};
@@ -379,7 +384,7 @@ function vRutina(){
   return h}
 
 function howShow(pnl,id){const m=HM.M[id],h=pnl.querySelector('.how');h.innerHTML=`<div><svg role="img" aria-label="Animación: ${esc(m.name)}" data-act="anim"></svg><div class="tip">Toca para pausar</div></div><div>${pnl.querySelector('.hsel')?`<b class="hname">${esc(m.name)}</b>`:''}<ul>${m.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><a href="${esc(HM.video(id))}" target="_blank" rel="noopener">Ver vídeo de demostración ›</a></div>`;const pl=HM.mount(h.querySelector('svg'),id);if(!pl.playing)h.querySelector('.tip').textContent='Toca para reproducir'}
-function itemLine(it){const ml=HM?(HM.matchAll(it)||[]):[],mv=ml.length>1?ml.join(','):(ml[0]||(HM&&HM.match(it)));return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">${ml.length>1?`¿Cómo se hacen? (${ml.length})`:'¿Cómo se hace?'}</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
+function itemLine(it){const ml=HM?(HM.matchAll(it)||[]):[],mv=ml.length>1?ml.join(','):(ml[0]||(HM&&HM.match(it)));return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">${ml.length>1?`¿Cómo se hacen? (${ml.length})`:'¿Cómo se hace?'}</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">${esc(suggest(it)||'Objetivo RPE '+it.rpe)}</div>`:''}`}
 
 function vSession(id){
   const s=rs(S.sessions.find(x=>x.id===id));
@@ -482,9 +487,35 @@ async function finish(){
     if(b.benchmark&&d.wods[b.id]?.result){const u=unitOf(b.benchmark,S.prs[b.benchmark])||b.resultType;const v=parseVal(d.wods[b.id].result,u);
       if(v!=null)cand.push({id:b.benchmark,unit:u,v,label:d.wods[b.id].result+(d.wods[b.id].scaled?' (escalado)':' (Rx)'),scaled:!!d.wods[b.id].scaled})}}
   for(const c of cand){const r=await addMark(c.id,c.unit,c.v,c.label,d.date,'sesión '+s.label+' S'+s.week,c.scaled).catch(()=>null);if(r)news.push(prName(c.id))}
+  const pch=await autoProfile();
   S.draft=null;S.view=null;S.tab='hoy';tReset();render();scrollTo(0,0);
-  toast(news.length?'¡Nueva marca! '+news.join(', '):'Sesión guardada. ¡Buen trabajo!')}
+  toast((news.length?'¡Nueva marca! '+news.join(', '):'Sesión guardada. ¡Buen trabajo!')+(pch.length?' · Perfil actualizado':''))}
 
+/* ---------- perfil automático: se actualiza con tus marcas, tests y niveles de gimnásticos (solo hacia arriba) ---------- */
+function liftRange(v){if(v<=22)return'Solo barra (20)';if(v>190)return'Más de 190';for(const r of LIFT_R){const m=r.match(/^(\d+)–(\d+)$/);if(m&&v>=+m[1]&&v<+m[2])return r}return null}
+function bucket(v,arr){for(const [min,lab] of arr)if(v>=min)return lab;return null}
+function derivedProfile(){const out={lifts:{},skills:{}},why=[];const sk=SKOPT();
+  for(const [ref,k] of Object.entries(PROF_LIFT)){const p=S.prs[ref];if(p?.best&&p.unit==='kg'){const r=liftRange(p.best);if(r)out.lifts[k]=r}}
+  const last=id=>{const h=(S.prs[id]?.history||[]).filter(x=>!x.scaled);return h.length?Math.max(...h.map(x=>x.value)):null};
+  const pu=last('max_strict_pullups');if(pu!=null)out.skills.pullup=bucket(pu,[[13,'13 o más'],[8,'8–12'],[4,'4–7'],[1,'1–3']]);
+  const tb=last('max_t2b');if(tb!=null)out.skills.t2b=bucket(tb,[[16,'Más de 15'],[6,'6–15 seguidos'],[1,'1–5 seguidos']]);
+  const du=last('max_du');if(du!=null)out.skills.du=bucket(du,[[31,'Series de más de 30'],[10,'Series de 10–30'],[1,'Sueltos']]);
+  /* niveles de gimnásticos completados sin «Muy duro» ni «Molestia» */
+  const top={};for(const s of S.sessions){const l=logOf(s.id);if(l?.status!=='done')continue;const r=rs(s);
+    for(const b of r.blocks)for(const it of b.items){if(!it.ladder)continue;const fb=l.items?.[it.id]?.fb||[];if(fb.includes('duro')||fb.includes('molestia'))continue;top[it.ladder]=Math.max(top[it.ladder]??-1,it.lvlNow??it.lvl)}}
+  if(top.pull>=3)out.skills.kip='Kipping';if(top.pull>=5)out.skills.kip='Butterfly';if(top.pull>=4)out.skills.c2b='1–5 seguidos';
+  if(top.t2b>=3)out.skills.t2b=out.skills.t2b||'1–5 seguidos';
+  if(top.du>=2)out.skills.du=out.skills.du||'Sueltos';if(top.du>=3)out.skills.du=out.skills.du==='Series de más de 30'?out.skills.du:'Series de 10–30';
+  if(top.hspu!=null)out.skills.hspu=[null,'Solo pino en pared','Con abmat o banda','1–5 estrictos','6 o más / kipping'][top.hspu]||undefined;
+  if(top.dip!=null)out.skills.dip=[null,'Con banda','1–5','6 o más'][top.dip]||undefined;
+  if(top.mu>=3)out.skills.muring='Alguno suelto';
+  for(const g of ['lifts','skills'])for(const k of Object.keys(out[g]))if(!out[g][k])delete out[g][k];
+  return out}
+function SKOPT(){const o={};for(const [k,,opts] of SK)o[k]=opts;return o}
+async function autoProfile(){try{const d=derivedProfile();const p=clean(S.profile||{id:'profile'});p.id='profile';const ch=[];const opt=SKOPT();
+  for(const [k,v] of Object.entries(d.lifts)){const cur=p.lifts?.[k];if(LIFT_R.indexOf(v)>LIFT_R.indexOf(cur||'Sin probar')){p.lifts={...(p.lifts||{}),[k]:v};ch.push((LF.find(x=>x[0]===k)||[,k])[1]+': '+v+' kg')}}
+  for(const [k,v] of Object.entries(d.skills)){const o=opt[k];if(!o)continue;const cur=p.skills?.[k];if(o.indexOf(v)>o.indexOf(cur??'')){p.skills={...(p.skills||{}),[k]:v};ch.push((SK.find(x=>x[0]===k)||[,k])[1]+': '+v)}}
+  if(!ch.length)return[];p.auto=[{date:today(),changes:ch},...(p.auto||[])].slice(0,20);p.updatedAt=Date.now();await save('meta/profile',p);return ch}catch(e){console.error(e);return[]}}
 async function addMark(id,unit,v,label,date,source,scaled){
   const p=S.prs[id]?clean(S.prs[id]):{id,name:MOVES[id]?.name||id,unit,history:[]};
   p.history=(p.history||[]).filter(h=>!(h.source===source&&h.date===date));
@@ -495,7 +526,7 @@ async function addMark(id,unit,v,label,date,source,scaled){
   const pool=p.history.filter(h=>!h.scaled);const all=pool.length?pool:p.history;
   const bestH=all.reduce((a,h)=>!a||(lb?h.value<a.value:h.value>a.value)?h:a,null);
   p.best=bestH.value;p.bestDate=bestH.date;p.bestLabel=bestH.label;
-  await save('prs/'+id,p);
+  await save('prs/'+id,p);S.prs[id]=p;
   return prev==null?false:p.best!==prev&&bestH.source===source&&bestH.date===date}
 
 /* ---------- marcas ---------- */
@@ -556,9 +587,10 @@ function vPerfil(){
   <div class="grid2"><label class="f"><span>Cargas Rx de referencia</span><select class="txt" id="p_cat" data-pf="rxCategory"><option value="">Elige…</option>${['Masculinas','Femeninas'].map(e=>`<option${e===pv('rxCategory')?' selected':''}>${e}</option>`).join('')}</select></label>
   <div class="f" style="grid-column:1/-1"><span>Días que entrenas HERCULES</span><div class="row chips" style="margin-top:6px">${DOW.map((x,i)=>`<button type="button" class="chip dchip${pdays().includes(i)?' on':''}" data-act="pday" data-v="${i}" aria-label="${DOWL[i]}" aria-pressed="${pdays().includes(i)}">${x}</button>`).join('')}</div><span class="small mute">La sesión A cae en el primer día, la B en el segundo y la C en el tercero.</span></div>
   <label class="f"><span>Sesiones HERCULES por semana</span><select class="txt" id="p_days" data-pf="daysPerWeek">${['2','3','2-3'].map(e=>`<option${e===String(pv('daysPerWeek')||'2-3')?' selected':''}>${e}</option>`).join('')}</select></label></div>
-  <h3 class="psec">Gimnásticos</h3><p class="small mute psub">Elige lo que puedes hacer hoy, sin pensarlo mucho.</p>
+  ${S.profile?.auto?.length?`<div class="banner" style="margin-top:16px"><b>Actualizado solo con tus sesiones</b> · ${fmtD(S.profile.auto[0].date)}<br><span class="small">${S.profile.auto[0].changes.map(esc).join(' · ')}</span></div>`:''}
+  <h3 class="psec">Gimnásticos</h3><p class="small mute psub">Elige lo que puedes hacer hoy, sin pensarlo mucho. Se irá actualizando solo con tus tests y niveles.</p>
   <div class="grid2">${SK.map(([k,l,o])=>psel('skills',k,l,o)).join('')}</div>
-  <h3 class="psec">Cargas</h3><p class="small mute psub">Lo máximo que has movido a 1 repetición, en kg y contando la barra. Si no lo sabes, elige el peso con el que harías 3 repeticiones buenas.</p>
+  <h3 class="psec">Cargas</h3><p class="small mute psub">Lo máximo que has movido a 1 repetición, en kg y contando la barra. Si no lo sabes, elige el peso con el que harías 3 repeticiones buenas. Se actualiza solo cuando registras series más pesadas.</p>
   <div class="grid2">${LF.map(([k,l])=>psel('lifts',k,l,LIFT_R)).join('')}</div>
   ${psel('cond','motor','Motor y resistencia',MOTOR)}
   <h3 class="psec">Objetivos</h3><p class="small mute psub">Marca hasta 3. El primero que marques será la prioridad.</p>
