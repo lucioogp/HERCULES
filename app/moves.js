@@ -42,15 +42,35 @@ strict_press:{name:'Press estricto',props:[{k:'bar'}],keys:[{...RACK,d:900,h:200
   cues:['Barra en los hombros, agarre algo más ancho que los hombros.','Glúteos y abdomen apretados: las piernas no ayudan.','Mete la cabeza hacia atrás al subir y pásala por delante al bloquear arriba.'],q:'strict press crossfit técnica'},
 push_press:{name:'Push press',props:[{k:'bar'}],keys:[{...RACK,d:600,h:200},{...RACK,t:3,th:165,sh:197,d:350,h:0},{...RACK,lift:5,ua:40,fa:-10,d:220,h:0},{...OH,d:350,h:300},{...RACK,d:600,h:0}],
   cues:['Flexión corta de rodillas (dip) con el torso vertical.','Extiende las piernas de forma explosiva y empuja la barra con ese impulso.','Bloquea arriba con la barra sobre la mitad del pie.'],q:'push press crossfit técnica'},
-deadlift:{name:'Peso muerto',props:[{k:'bar'}],keys:[{t:75,th:120,sh:195,d:1000,h:250},{d:1000,h:300}],
+deadlift:{name:'Peso muerto',props:[{k:'bar'}],keys:[
+  {hx:64,hy:130,t:68,B:[108,169],A1:[100,181],A2:[97,181],d:700,h:250},
+  {hx:70,hy:108,t:55,B:[108,135],A1:[100,181],A2:[97,181],d:550,h:0},
+  {hx:97,hy:96,t:0,B:[104,101],A1:[100,181],A2:[97,181],d:550,h:300},
+  {hx:70,hy:108,t:55,B:[108,135],A1:[100,181],A2:[97,181],d:600,h:0}],
   cues:['Barra sobre la mitad del pie y pegada a las piernas en todo el recorrido.','Espalda neutra y dorsales activos antes de despegar.','Empuja el suelo con las piernas y termina con la cadera extendida, sin echarte atrás.'],q:'deadlift crossfit técnica'},
 kb_deadlift:{name:'Peso muerto con kettlebell',props:[{k:'kb',at:'h1'}],keys:[{t:62,th:115,sh:195,d:900,h:200},{d:900,h:250}],
   cues:['Kettlebell entre los pies.','Cadera atrás con la espalda recta.','Aprieta glúteos arriba.'],q:'kettlebell deadlift técnica'},
 good_morning:{name:'Good morning',props:[{k:'bar'}],keys:[{...BACKBAR,d:1000,h:200},{t:80,th:170,sh:185,ua:-95,fa:75,d:1000,h:250}],
   cues:['Rodillas ligeramente flexionadas y fijas.','Lleva la cadera atrás hasta notar los isquios, con la espalda neutra.','Sube apretando glúteos.'],q:'good morning barbell técnica'},
-power_clean:{name:'Power clean',props:[{k:'bar'}],keys:[{t:75,th:120,sh:195,d:600,h:200},{t:45,th:150,sh:190,d:500,h:0},{t:-8,th:185,sh:180,lift:6,ua:186,fa:186,d:220,h:0},{...RACK,t:12,th:140,sh:212,d:200,h:250},{...RACK,d:500,h:300},{t:75,th:120,sh:195,d:700,h:0}],
+power_clean:{name:'Power clean',props:[{k:'bar'}],keys:[
+  {hx:64,hy:130,t:68,B:[108,169],A1:[100,181],A2:[97,181],d:600,h:200},
+  {hx:70,hy:108,t:55,B:[108,135],A1:[100,181],A2:[97,181],d:450,h:0},
+  {hx:92,hy:91,t:-8,B:[105,96],A1:[100,176],A2:[97,176],ft:135,ft2:135,d:200,h:0},
+  {hx:98,hy:92,t:0,B:[108,62],es:'u',A1:[100,176],A2:[97,176],ft:135,ft2:135,d:160,h:0},
+  {hx:88,hy:112,t:10,B:[108,57],es:'f',A1:[100,181],A2:[97,181],d:170,h:250},
+  {hx:97,hy:96,t:0,B:[109,41],es:'f',A1:[100,181],A2:[97,181],d:500,h:300},
+  {hx:94,hy:98,t:5,B:[106,100],A1:[100,181],A2:[97,181],d:500,h:0},
+  {hx:64,hy:130,t:68,B:[108,169],A1:[100,181],A2:[97,181],d:600,h:0}],
   cues:['Arranca como un peso muerto, con la barra pegada al cuerpo.','Al pasar las rodillas, extiende cadera y piernas de forma explosiva.','Métete debajo rápido y recibe en rack frontal, codos altos, en media sentadilla.'],q:'power clean crossfit técnica'},
-hang_power_snatch:{name:'Hang power snatch',props:[{k:'bar'}],keys:[{d:500,h:200},{t:35,th:160,sh:195,d:500,h:100},{t:-8,lift:6,ua:186,fa:186,d:220,h:0},{t:-4,lift:8,ua:110,fa:60,d:150,h:0},{t:10,th:140,sh:212,ua:-15,fa:-15,d:180,h:250},{ua:-5,fa:-5,d:500,h:300},{ua:90,fa:90,d:400,h:0},{d:350,h:0}],
+hang_power_snatch:{name:'Hang power snatch',props:[{k:'bar'}],keys:[
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:500,h:200},
+  {hx:80,hy:110,t:25,B:[108,117],A1:[100,181],A2:[97,181],d:450,h:80},
+  {hx:92,hy:91,t:-8,B:[104,94],A1:[100,176],A2:[97,176],ft:135,ft2:135,d:200,h:0},
+  {hx:98,hy:92,t:0,B:[108,40],es:'u',A1:[100,176],A2:[97,176],ft:135,ft2:135,d:160,h:0},
+  {hx:86,hy:112,t:8,B:[100,4],A1:[100,181],A2:[97,181],d:170,h:250},
+  {hx:97,hy:96,t:0,B:[101,-13],A1:[100,181],A2:[97,181],d:450,h:300},
+  {hx:97,hy:96,t:0,B:[112,45],es:'d',A1:[100,181],A2:[97,181],d:500,h:0},
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:450,h:0}],
   cues:['Agarre ancho, barra a la altura de los muslos.','Extiende la cadera de forma explosiva y tira de la barra pegada al cuerpo.','Recibe arriba con los brazos bloqueados en media sentadilla.'],q:'hang power snatch crossfit técnica'},
 ohs:{name:'Overhead squat',props:[{k:'bar'}],keys:[{ua:-5,fa:-5,d:1000,h:200},{...SQ,t:28,ua:-12,fa:-12,d:1100,h:300}],
   cues:['Agarre ancho y brazos bloqueados.','Empuja la barra hacia el techo durante toda la bajada.','La barra se mantiene sobre la mitad del pie.'],q:'overhead squat técnica crossfit'},
@@ -168,11 +188,13 @@ function match(item){if(item&&item.move&&M[item.move])return item.move;const n=n
 
 /* ---------- cinemática ---------- */
 function full(m,k){const b=m.base||{};const p={...D,...b,...k};for(const x of PAIR){const x2=x+'2';if(!(x2 in b)&&!(x2 in k))p[x2]=p[x]}return p}
-function ik(H,A,side){let vx=A[0]-H[0],vy=A[1]-H[1],d=Math.hypot(vx,vy)||1;A=[A[0],A[1]];
-  const dm=L.th+L.sh-.5;if(d>dm){A[0]=H[0]+vx/d*dm;A[1]=H[1]+vy/d*dm;vx=A[0]-H[0];vy=A[1]-H[1];d=dm}
-  const an=Math.acos(Math.max(-1,Math.min(1,(L.th*L.th+d*d-L.sh*L.sh)/(2*L.th*d)))),ux=vx/d,uy=vy/d;
-  const c1=[H[0]+(ux*Math.cos(an)-uy*Math.sin(an))*L.th,H[1]+(ux*Math.sin(an)+uy*Math.cos(an))*L.th],c2=[H[0]+(ux*Math.cos(an)+uy*Math.sin(an))*L.th,H[1]+(-ux*Math.sin(an)+uy*Math.cos(an))*L.th];
-  return[(c1[0]-c2[0])*side>0?c1:c2,A]}
+function ik2(H,A,l1,l2,pick){let vx=A[0]-H[0],vy=A[1]-H[1],d=Math.hypot(vx,vy)||1;A=[A[0],A[1]];
+  const dm=l1+l2-.3;if(d>dm){A[0]=H[0]+vx/d*dm;A[1]=H[1]+vy/d*dm;vx=A[0]-H[0];vy=A[1]-H[1];d=dm}
+  const an=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d)))),ux=vx/d,uy=vy/d;
+  const c1=[H[0]+(ux*Math.cos(an)-uy*Math.sin(an))*l1,H[1]+(ux*Math.sin(an)+uy*Math.cos(an))*l1],c2=[H[0]+(ux*Math.cos(an)+uy*Math.sin(an))*l1,H[1]+(-ux*Math.sin(an)+uy*Math.cos(an))*l1];
+  return[pick(c1,c2)?c1:c2,A]}
+const ik=(H,A,side)=>ik2(H,A,L.th,L.sh,(a,b)=>(a[0]-b[0])*side>0);
+const PICK={u:(a,b)=>a[1]<b[1],d:(a,b)=>a[1]>b[1],f:(a,b)=>a[0]>b[0],b:(a,b)=>a[0]<b[0]};
 function solve(p,m){
   const P={hip:[0,0]};const fr=m.view==='front',al=p.al==null?1:p.al;
   P.sho=add(P.hip,p.t,L.t);P.head=add(P.sho,p.t+p.hn,L.neck+L.hr);
@@ -190,6 +212,7 @@ function solve(p,m){
   if(p.A1&&p.A2){ // pies colocados en cada fotograma (vista de perfil, rodillas hacia delante)
     dx=p.hx;dy=p.hy;for(const k in P)P[k]=[P[k][0]+dx,P[k][1]+dy];
     for(const [k,a,ff,A,ft] of [['k1','a1','f1',p.A1,p.ft],['k2','a2','f2',p.A2,p.ft2]]){const r=ik(P.hip,A,1);P[k]=r[0];P[a]=r[1];P[ff]=add(r[1],ft,L.foot)}
+    if(p.B){const r=ik2(P.sho,p.B,L.ua,L.fa,PICK[p.es||'b']);P.e1=P.e2=r[0];P.h1=P.h2=r[1]} // manos en la barra
     return P}
   if(root==='hands'){dx=m.bar[0]-P.h1[0];dy=m.bar[1]-P.h1[1]}
   else if(root==='hip'){dx=p.hx;dy=p.hy}
