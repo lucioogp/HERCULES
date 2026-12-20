@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f2ee,#0f0f0f);--card:light-dark(#fff,#1a1a19);--ink:light-dark(#151515,#f2efe8);--mute:light-dark(#66625c,#a7a29a);
---line:light-dark(#dedad2,#2c2b29);--red:#d42a20;--red2:light-dark(#b8231a,#ff5a4e);--hero:#1b1a19;--chalk:#f2efe8;--ok:light-dark(#1d7a46,#4cc785)}
+--line:light-dark(#dedad2,#2c2b29);--red:#d42a20;--red2:light-dark(#b8231a,#ff5a4e);--hero:#1b1a19;--chalk:#f2efe8;--ok:light-dark(#1d7a46,#4cc785);--opt:light-dark(#b8862b,#e0b04f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:32px}
@@ -100,6 +100,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .cd .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid transparent}
 .cd.past:not(.d-done):not(.d-skip) .n{color:var(--mute)}
 .cd.d-plan .n{border-color:var(--red2);font-weight:800;color:var(--ink)}
+.cd.d-opt .n{border:2px dashed var(--opt);color:var(--ink);font-weight:700}
 .cd.d-prog .n{background:var(--red2);color:#fff;font-weight:800}
 .cd.d-done .n{background:var(--ink);color:var(--bg);font-weight:800}
 .cd.d-skip .n{background:var(--line);color:var(--mute);text-decoration:line-through}
@@ -108,7 +109,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .cd.sel .n{outline:2px dashed var(--mute);outline-offset:2px}
 .cb{display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--red2);flex:none}.cd .cb{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 .calk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.calk span{display:flex;gap:6px;align-items:center}
-.kd{width:12px;height:12px;border-radius:50%;border:2px solid transparent;display:inline-block}.kd.d-plan{border-color:var(--red2)}.kd.d-done{background:var(--ink)}.kd.d-skip{background:var(--line)}.kd.d-start{background:var(--red)}
+.kd{width:12px;height:12px;border-radius:50%;border:2px solid transparent;display:inline-block}.kd.d-plan{border-color:var(--red2)}.kd.d-done{background:var(--ink)}.kd.d-skip{background:var(--line)}.kd.d-start{background:var(--red)}.kd.d-opt{border:2px dashed var(--opt)}
 .cday{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .cli{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.cli:last-child{border-bottom:0}.cli .back{white-space:nowrap}
 .psec{margin:22px 0 2px;font-size:17px}.psub{margin:0 0 10px}.chips{flex-wrap:wrap;gap:8px}
@@ -579,7 +580,7 @@ async function shiftCal(n,t){if(!(n>0))return;t.disabled=true;
     await save('meta/plan',m);if(S.road?.startDate)await save('meta/roadmap',{...clean(S.road),startDate:addD(S.road.startDate,7*n)});toast('Calendario movido '+n+(n===1?' semana':' semanas'))}
   catch(e){t.disabled=false}}
 function calEvents(){const ev={};const add=(d,o)=>{if(d)(ev[d]=ev[d]||[]).push(o)};
-  for(const s of S.sessions){const l=logOf(s.id);if(l?.status==='done')add(l.date,{k:'done',s});else if(l?.status==='skipped')add(l.date||planDate(s),{k:'skip',s});else add(planDate(s),{k:l?.status==='in_progress'?'prog':'plan',s})}
+  for(const s of S.sessions){const l=logOf(s.id);if(l?.status==='done')add(l.date,{k:'done',s});else if(l?.status==='skipped')add(l.date||planDate(s),{k:'skip',s});else add(planDate(s),{k:l?.status==='in_progress'?'prog':s.optional?'opt':'plan',s})}
   for(const c of S.classes)add(c.date,{k:'class',c});return ev}
 function calCard(){const ev=calEvents();const st=S.meta?.startDate;
   const ym=S.calM||(st&&daysTo(st)>0?st:today()).slice(0,7);const [y,m]=ym.split('-').map(Number);
@@ -588,13 +589,13 @@ function calCard(){const ev=calEvents();const st=S.meta?.startDate;
   let h=`<section class="card cal"><div class="calh"><div><span class="mute small">Calendario</span><h3>${cap(first.toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</h3></div><div class="row" style="gap:4px"><button class="cnav" data-act="calm" data-n="-1" aria-label="Mes anterior">${chev('M15 5l-7 7 7 7')}</button><button class="cnav" data-act="calm" data-n="1" aria-label="Mes siguiente">${chev('M9 5l7 7-7 7')}</button></div></div>
   <div class="calg">${DOW.map(d=>`<span class="dw">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}`;
   for(let d=1;d<=dim;d++){const ds=ym+'-'+pad(d);const e=ev[ds]||[];const ks=new Set(e.map(x=>x.k));
-    const main=ks.has('done')?'done':ks.has('prog')?'prog':ks.has('plan')?'plan':ks.has('skip')?'skip':'';
+    const main=ks.has('done')?'done':ks.has('prog')?'prog':ks.has('plan')?'plan':ks.has('opt')?'opt':ks.has('skip')?'skip':'';
     const cls=['cd',main&&'d-'+main,ds===today()&&'tod',ds===S.calD&&'sel',st&&ds===st&&'start',ds<today()&&'past'].filter(Boolean).join(' ');
-    h+=`<button class="${cls}" data-act="cald" data-d="${ds}" aria-label="${fmtDL(ds)}${e.length?': '+e.map(x=>x.k==='class'?'clase del box':'sesión '+x.s.label).join(', '):''}"><span class="n">${d}</span>${ks.has('class')?'<i class="cb"></i>':''}</button>`}
-  h+=`</div><div class="calk small mute">${st&&daysTo(st)>=0?'<span><b class="kd d-start"></b>Inicio'+'</span>':''}<span><b class="kd d-plan"></b>Prevista</span><span><b class="kd d-done"></b>Hecha</span><span><b class="kd d-skip"></b>Saltada</span><span><i class="cb"></i>Clase del box</span></div>`;
+    h+=`<button class="${cls}" data-act="cald" data-d="${ds}" aria-label="${fmtDL(ds)}${e.length?': '+e.map(x=>x.k==='class'?'clase del box':'sesión '+x.s.label+(x.s.optional?' opcional':'')).join(', '):''}"><span class="n">${d}</span>${ks.has('class')?'<i class="cb"></i>':''}</button>`}
+  h+=`</div><div class="calk small mute">${st&&daysTo(st)>=0?'<span><b class="kd d-start"></b>Inicio'+'</span>':''}<span><b class="kd d-plan"></b>Prevista</span><span><b class="kd d-opt"></b>Opcional</span><span><b class="kd d-done"></b>Hecha</span><span><b class="kd d-skip"></b>Saltada</span><span><i class="cb"></i>Clase del box</span></div>`;
   const sel=S.calD;
   if(sel){const e=ev[sel]||[];h+=`<div class="cday"><b>${cap(fmtDL(sel))}</b>`;
-    h+=e.length?`<ul class="clean">${e.map(x=>x.k==='class'?`<li class="cli"><span>Clase del box · ${esc(x.c.type||'')}</span></li>`:`<li class="cli"><span><b>${esc(x.s.label)} · ${esc(x.s.title)}</b> <span class="small mute">· ${{done:'hecha',skip:'saltada',plan:'prevista',prog:'en curso'}[x.k]}</span></span><button class="back" data-act="open" data-id="${esc(x.s.id)}">Ver ›</button></li>`).join('')}</ul>`:`<p class="small mute" style="margin:4px 0 0">Día libre.</p>`;
+    h+=e.length?`<ul class="clean">${e.map(x=>x.k==='class'?`<li class="cli"><span>Clase del box · ${esc(x.c.type||'')}</span></li>`:`<li class="cli"><span><b>${esc(x.s.label)} · ${esc(x.s.title)}</b> <span class="small mute">· ${{done:'hecha',skip:'saltada',plan:'prevista',opt:'opcional',prog:'en curso'}[x.k]}</span></span><button class="back" data-act="open" data-id="${esc(x.s.id)}">Ver ›</button></li>`).join('')}</ul>`:`<p class="small mute" style="margin:4px 0 0">Día libre.</p>`;
     h+=`</div>`}
   return h+`</section>`}
 function vCal(){return`<button class="back" style="display:block" data-act="close">‹ Volver</button>`+calCard()+`<p class="small mute">Las fechas previstas salen de tus días de entrenamiento (Perfil: ${tDays().map(i=>DOWL[i]).join(', ')}).</p>`}
