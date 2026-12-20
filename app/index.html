@@ -90,6 +90,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .fbo{border:0;background:none;color:var(--mute);font-size:14px;padding:8px 0 0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
 .chip{min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:none;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.road summary{cursor:pointer;list-style:none;min-height:28px}.road summary::-webkit-details-marker{display:none}.road summary::after{content:' ›';color:var(--red2);font-weight:700}.road[open] summary::after{content:' ⌄'}.rph{font-size:15px;margin:16px 0 6px}.rbl{list-style:none;margin:0;padding:0}.rbl li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.rbl li:last-child{border-bottom:0}.rbl .rn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1.5px solid var(--line)}.rbl li.now .rn{background:var(--red);border-color:var(--red);color:#fff}.rbl li.past{opacity:.55}.rbl li.past .rn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .psec{margin:22px 0 2px;font-size:17px}.psub{margin:0 0 10px}.chips{flex-wrap:wrap;gap:8px}
 .chip.on.pain{background:var(--red);border-color:var(--red);color:#fff}
 input.txt,select.txt,textarea.txt{width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}
@@ -307,10 +308,18 @@ function classForm(){
   <label class="f"><span>Qué hiciste (opcional)</span><input class="txt" id="c_note" data-cf="note" value="${esc(f.note)}" placeholder="p. ej. EMOM de cleans + Murph escalado"></label>
   <div class="row"><button class="btn sm" data-act="csave">Guardar</button><button class="btn ghost sm" data-act="ccancel">Cancelar</button></div></div>`}
 
+function vRoad(){const r=S.road;if(!r||!Array.isArray(r.blocks))return'';const cur=r.current||1;const st=parseD(r.startDate||'2027-01-04');
+  const dt=i=>{const a=new Date(st);a.setDate(a.getDate()+28*(i-1));const b=new Date(a);b.setDate(b.getDate()+27);return fmtD(ymd(a))+' – '+fmtD(ymd(b))};
+  let h=`<details class="card road"><summary><b>Plan del año</b><span class="mute small"> · bloque ${cur} de ${r.blocks.length}</span></summary>${r.note?`<p class="small mute">${esc(r.note)}</p>`:''}`;
+  for(const ph of r.phases||[]){h+=`<h3 class="rph">${esc(ph.name)}</h3><ol class="rbl">`;
+    for(const b of r.blocks.filter(b=>b.phase===ph.id))h+=`<li class="${b.n<cur?'past':b.n===cur?'now':''}"><span class="rn">${b.n}</span><div><b>${esc(b.name)}</b>${b.n===cur?' <span class="pill">Ahora</span>':''}<div class="small mute">${dt(b.n)}${b.focus?' · '+esc(b.focus):''}</div></div></li>`;
+    h+='</ol>'}
+  return h+`<p class="small mute" style="margin-bottom:0">Cada bloque tiene 4 semanas: 3 de carga y 1 de descarga con test. Claude crea el siguiente a partir de tus registros.</p></details>`}
 function vRutina(){
   if(!S.loaded.sessions)return`<p class="empty">Cargando…</p>`;
   const m=S.meta||{};let h=`<h1 style="font-size:32px;margin:8px 0 6px">${esc(m.blockName||'Tu rutina')}</h1>`;
   if(m.blockGoal)h+=`<p class="mute">${esc(m.blockGoal)}</p>`;
+  h+=vRoad();
   h+=`<button class="btn wide" data-act="adapt" style="margin:6px 0 4px">Ajustar la rutina con Claude</button>`;
   const n=nextSession();const weeks=[...new Set(S.sessions.map(s=>s.week))];
   for(const w of weeks){const ss=S.sessions.filter(s=>s.week===w);
@@ -549,11 +558,12 @@ REGLAS DE PROGRAMACIÓN
 - FEEDBACK: un ejercicio sin feedback significa que fue bien → progresa con normalidad. "facil" → sube carga, % o volumen. "duro" → mantén o baja un poco. "molestia" → sustituye el ejercicio o reduce carga y explícalo. "tecnica" → añade trabajo técnico y baja la carga.
 - Las clases del box no cambian la estructura, pero tenlas en cuenta para no acumular demasiada fatiga en los mismos patrones.
 - Cargas de fuerza: usa "pct" (porcentaje del 1RM estimado) cuando haya marca en "marcas"; si no la hay, usa "rpe". Ids de "ref" permitidos: ${Object.keys(MOVES).join(', ')}.
+- Si hay "planAnual", el bloque siguiente debe seguir el enfoque de planAnual.siguiente (nombre y foco), ajustado a los datos.
 - En cada ejercicio añade "move" con el id de su animación si encaja con alguno de: ${HM?HM.ids.join(', '):''}.
 MODO: ${a.mode==='next'?`Genera el SIGUIENTE bloque completo de 4 semanas (semanas ${lastWeek+1} a ${lastWeek+4}) con ids nuevos con el prefijo "n${Date.now().toString(36)}-". Puedes incluir re-tests al final.`:'Ajusta SOLO las sesiones de "proximas" (mantén sus ids, week, label y order si las modificas). Puedes devolver solo las que cambien. Si hace falta, puedes eliminar alguna con removeIds.'}
 NOTA DEL ATLETA: ${a.note||'(ninguna)'}
 DATOS (JSON):
-${JSON.stringify({perfil:S.profile||'sin completar',plan:{bloque:S.meta?.blockName,objetivo:S.meta?.blockGoal,inicio:S.meta?.startDate},marcas:Object.values(S.prs).map(p=>({id:p.id,nombre:p.name,mejor:fmtVal(p.best,p.unit),fecha:p.bestDate,ultimos:(p.history||[]).slice(-4).map(h=>h.label+' '+h.date)})),registros:summarizeLogs(),clasesBox:S.classes.filter(c=>c.date>=ymd(since)).map(c=>({fecha:c.date,tipo:c.type,nota:c.note})),proximas:a.mode==='next'?[]:upcoming})}
+${JSON.stringify({perfil:S.profile||'sin completar',plan:{bloque:S.meta?.blockName,objetivo:S.meta?.blockGoal,inicio:S.meta?.startDate},planAnual:S.road?{bloqueActual:S.road.current,siguiente:(S.road.blocks||[]).find(b=>b.n===(S.road.current||1)+1)||null}:null,marcas:Object.values(S.prs).map(p=>({id:p.id,nombre:p.name,mejor:fmtVal(p.best,p.unit),fecha:p.bestDate,ultimos:(p.history||[]).slice(-4).map(h=>h.label+' '+h.date)})),registros:summarizeLogs(),clasesBox:S.classes.filter(c=>c.date>=ymd(since)).map(c=>({fecha:c.date,tipo:c.type,nota:c.note})),proximas:a.mode==='next'?[]:upcoming})}
 RESPUESTA: devuelve SOLO un objeto JSON con esta forma:
 {"summary":"2-3 frases para el atleta, en español, tuteando","changes":["cambio concreto 1","..."],"coachNote":"nota breve para la pantalla de inicio","blockName":"${a.mode==='next'?'nombre del nuevo bloque':'(igual que el actual)'}","blockGoal":"objetivo del bloque","removeIds":[],
 "sessions":[{"id":"s04","order":4,"week":2,"label":"A","optional":false,"title":"…","focus":"…","blocks":[{"id":"b1","kind":"warmup|strength|skill|wod|accessory|cooldown","title":"…","minutes":10,"format":"…","notes":"…","resultType":"time|rounds|reps|load|none (solo en wod)","benchmark":"id de ref opcional, solo en wod","items":[{"id":"e1","name":"…","detail":"…","move":"back_squat","track":"sets|value (opcional)","sets":5,"reps":5,"ref":"back_squat","pct":75,"rpe":"7"}]}]}]}`;
@@ -575,7 +585,7 @@ async function apply(){
     const m=clean(S.meta||{id:'plan',changelog:[]});
     m.changelog=[...(m.changelog||[]),{date:today(),by:'Claude (app)',text:(p.changes||[]).join(' · ')||p.summary||'Ajuste de rutina'}].slice(-60);
     if(p.coachNote)m.coachNotes=p.coachNote;
-    if(S.adapt.mode==='next'){if(p.blockName)m.blockName=p.blockName;if(p.blockGoal)m.blockGoal=p.blockGoal}
+    if(S.adapt.mode==='next'){if(p.blockName)m.blockName=p.blockName;if(p.blockGoal)m.blockGoal=p.blockGoal;if(S.road&&(S.road.current||1)<(S.road.blocks||[]).length)await save('meta/roadmap',{...clean(S.road),current:(S.road.current||1)+1})}
     await save('meta/plan',m);
     S.adapt={note:'',mode:'adjust',busy:false,prop:null,err:''};S.view=null;S.tab='rutina';render(true);scrollTo(0,0);toast('Rutina actualizada')}
   catch(e){toast('No se pudieron aplicar todos los cambios')}}
@@ -668,7 +678,7 @@ async function boot(saved){
   sub('logs',a=>{S.logs=Object.fromEntries(a.map(l=>[l.id,l]))});
   sub('prs',a=>{S.prs=Object.fromEntries(a.map(p=>[p.id,p]))});
   sub('classes',a=>S.classes=a);
-  sub('meta',a=>{S.profile=a.find(x=>x.id==='profile')||null;S.meta=a.find(x=>x.id==='plan')||null});
+  sub('meta',a=>{S.profile=a.find(x=>x.id==='profile')||null;S.road=a.find(x=>x.id==='roadmap')||null;S.meta=a.find(x=>x.id==='plan')||null});
   try{S.sample=await window.claude.use('sample')}catch(e){S.sample=null}
   if(S.view?.type==='adapt')render()}
 const H=window.claude?.hot;
