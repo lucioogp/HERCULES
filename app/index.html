@@ -118,6 +118,18 @@ ul.clean{list-style:none;padding:0;margin:0}
 .rpe button.on{background:var(--red);border-color:var(--red);color:#fff}
 .prop{border:2px solid var(--red);border-radius:12px;padding:16px;margin:12px 0;background:var(--card)}
 .hidden{display:none!important}
+.lvl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;width:100%;text-align:left}
+.lvl img{width:96px;height:110px;object-fit:contain}
+.lvl h3{font-size:22px}
+.lvl .k{font-size:13px;color:var(--mute)}
+.xp{display:block;height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.xp span{display:block;height:100%;background:var(--red);border-radius:99px}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.ladder div{text-align:center;font-size:12px;color:var(--mute)}
+.ladder img{width:100%;height:72px;object-fit:contain}
+.ladder .off img{filter:grayscale(1);opacity:.35}
+.ladder .cur{color:var(--red2);font-weight:750}
+.big>img{width:100%;max-width:220px;height:240px;object-fit:contain;display:block;margin:0 auto}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -204,6 +216,30 @@ function weekRange(w){const st=S.meta?.startDate;if(!st)return'';const a=parseD(
   return a.getMonth()===b.getMonth()?a.getDate()+'–'+fmtD(ymd(b)):fmtD(ymd(a))+' – '+fmtD(ymd(b))}
 function weekStart(){const d=new Date();const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)}
 
+/* ---------- niveles ---------- */
+const LEVELS=[{n:1,name:'Aprendiz',min:0},{n:2,name:'Atleta',min:150},{n:3,name:'Guerrero',min:450},{n:4,name:'Campeón',min:900},{n:5,name:'Semidiós',min:1800}];
+function xpInfo(){
+  const done=Object.values(S.logs).filter(l=>l.status==='done');
+  const ses=done.length*10;
+  const wk={};for(const l of done){if(!l.date)continue;const d=parseD(l.date);d.setDate(d.getDate()-(d.getDay()+6)%7);const k=ymd(d);wk[k]=(wk[k]||0)+1}
+  const cons=Object.values(wk).filter(n=>n>=2).length*15;
+  let prs=0;for(const p of Object.values(S.prs)){const lb=lowerBetter(p.unit);let best=null;for(const h of (p.history||[]).filter(h=>!h.scaled)){if(best!=null&&(lb?h.value<best:h.value>best))prs++;if(best==null||(lb?h.value<best:h.value>best))best=h.value}}
+  const total=ses+cons+prs*10;
+  let i=0;while(i<LEVELS.length-1&&total>=LEVELS[i+1].min)i++;
+  const L=LEVELS[i],N=LEVELS[i+1];
+  return{total,L,N,pct:N?Math.round((total-L.min)/(N.min-L.min)*100):100,parts:{sesiones:done.length,semanas:cons/15,marcas:prs}}}
+const stk=n=>`img/nivel${n}.webp`;
+function lvlCard(){const x=xpInfo();
+  return`<button class="lvl" data-act="tab" data-tab="perfil" aria-label="Ver tu nivel"><img src="${stk(x.L.n)}" alt="Hércules nivel ${x.L.n}"><span><span class="k">Nivel ${x.L.n} de 5</span><h3>${x.L.name}</h3>
+  <span class="xp"><span style="width:${x.pct}%"></span></span><span class="k" style="display:block">${x.N?`${x.total} / ${x.N.min} puntos para ${x.N.name}`:`${x.total} puntos · nivel máximo`}</span></span></button>`}
+function lvlFull(){const x=xpInfo();
+  return`<div class="card big"><img src="${stk(x.L.n)}" alt="Hércules nivel ${x.L.n}"><h2 style="text-align:center;margin-top:8px">Nivel ${x.L.n} · ${x.L.name}</h2>
+  <div class="xp"><span style="width:${x.pct}%"></span></div><p class="small mute" style="text-align:center;margin:0">${x.N?`${x.total} puntos · te faltan ${x.N.min-x.total} para ${x.N.name}`:`${x.total} puntos · has llegado a lo más alto`}</p>
+  <div class="ladder">${LEVELS.map(l=>`<div class="${l.n>x.L.n?'off':''}${l.n===x.L.n?' cur':''}"><img src="${stk(l.n)}" alt=""><br>${l.name}<br>${l.min}</div>`).join('')}</div>
+  <p class="small mute">Sumas 10 puntos por sesión completada, 15 por cada semana con 2 o más sesiones y 10 por cada marca personal que mejores. Llevas ${x.parts.sesiones} sesiones, ${x.parts.semanas} semanas constantes y ${x.parts.marcas} marcas mejoradas.</p></div>`}
+function checkLevelUp(){if(!S.loaded.logs||!S.loaded.prs)return;const n=xpInfo().L.n;let prev=null;try{prev=+localStorage.getItem('hercules_lvl')||null;localStorage.setItem('hercules_lvl',n)}catch(e){}
+  if(prev&&n>prev)setTimeout(()=>toast('¡Subes a nivel '+n+': '+LEVELS[n-1].name+'!'),700)}
+
 /* ---------- render ---------- */
 const app=$('#app');
 const inputFocused=()=>{const a=document.activeElement;return a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
@@ -232,7 +268,7 @@ function blockBar(s,legend){
 
 function vHoy(){
   if(!S.loaded.sessions)return`<p class="empty">Cargando tu rutina…</p>`;
-  const n=nextSession();let h='';
+  const n=nextSession();let h=lvlCard();
   if(!S.profile?.weightKg)h+=`<div class="banner"><b>Completa tu perfil.</b> Con tu peso, altura y experiencia Claude personaliza cargas y volumen. <button class="back" data-act="tab" data-tab="perfil">Ir al perfil ›</button></div>`;
   if(!S.sessions.length)h+=`<div class="hero"><span class="k">Rutina</span><h1>Aún no hay sesiones</h1><p>Pide a Claude que genere tu primer bloque.</p><button class="btn" data-act="adapt">Generar con Claude</button></div>`;
   else if(!n)h+=`<div class="hero"><span class="k">${esc(S.meta?.blockName||'Bloque')}</span><h1>Bloque completado</h1><p>Buen trabajo. Pide a Claude el siguiente bloque a partir de tus registros y feedback.</p><button class="btn" data-act="adapt" data-mode="next">Generar siguiente bloque</button></div>`;
@@ -422,7 +458,7 @@ function prForm(){const f=S.prform;
 const PF=[['name','Nombre','text'],['age','Edad','number'],['weightKg','Peso (kg)','decimal'],['heightCm','Altura (cm)','number']];
 function pv(k){return k in S.pform?S.pform[k]:(S.profile?.[k]??'')}
 function vPerfil(){
-  let h=`<h1 style="font-size:32px;margin:8px 0 12px">Perfil</h1><div class="card"><p class="small mute" style="margin-top:0">Claude usa estos datos para ajustar cargas, volumen y escalados.</p>
+  let h=`<h1 style="font-size:32px;margin:8px 0 12px">Perfil</h1>${lvlFull()}<div class="card"><p class="small mute" style="margin-top:0">Claude usa estos datos para ajustar cargas, volumen y escalados.</p>
   <div class="grid2">${PF.map(([k,l,t])=>`<label class="f"><span>${l}</span><input class="txt" id="p_${k}" data-pf="${k}" ${t==='text'?'':`inputmode="${t==='decimal'?'decimal':'numeric'}"`} value="${esc(pv(k))}"></label>`).join('')}</div>
   <label class="f"><span>Experiencia en CrossFit</span><select class="txt" id="p_exp" data-pf="experience"><option value="">Elige…</option>${EXP.map(e=>`<option${e===pv('experience')?' selected':''}>${e}</option>`).join('')}</select></label>
   <div class="grid2"><label class="f"><span>Cargas Rx de referencia</span><select class="txt" id="p_cat" data-pf="rxCategory"><option value="">Elige…</option>${['Masculinas','Femeninas'].map(e=>`<option${e===pv('rxCategory')?' selected':''}>${e}</option>`).join('')}</select></label>
@@ -577,6 +613,7 @@ async function boot(saved){
       fn(snap.docs.map(x=>({...x.data(),id:x.data()?.id||x.id})));
       if(!snap.metadata?.fromCache||snap.docs.length)S.loaded[col]=true;
       if(S.view?.type==='workout'&&col==='logs'&&S.draft)return;
+      if(col==='logs'||col==='prs')checkLevelUp();
       render()},err=>{clearTimeout(slow);S.dbState='error';S.err=err?.message||String(err);render(true)})}catch(err){S.dbState='error';S.err=err.message;render(true)}};
   sub('sessions',a=>S.sessions=a.sort((x,y)=>(+x.order||0)-(+y.order||0)));
   sub('logs',a=>{S.logs=Object.fromEntries(a.map(l=>[l.id,l]))});
