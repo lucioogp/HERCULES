@@ -100,7 +100,7 @@ db_lunge:{name:'Zancada con mancuernas',props:[{k:'db',at:'h1'},{k:'db',at:'h2'}
   cues:['Mancuernas a los lados y brazos estirados.','Torso vertical y rodilla de atrás al suelo.','Alterna piernas en cada repetición.'],q:'dumbbell walking lunge crossfit'},
 spiderman_lunge:{name:'Spiderman lunge',base:{t:55,th:70,sh:186,th2:226,sh2:266,ft2:200},keys:[{ua:180,fa:180,ua2:180,fa2:180,d:700,h:300},{ua:0,fa:0,ua2:180,fa2:180,t:40,d:700,h:400}],
   cues:['Zancada profunda con las manos en el suelo por dentro del pie.','Baja la cadera para estirar el flexor de la pierna de atrás.','Gira el pecho y lleva el brazo hacia el techo.'],q:'spiderman lunge with rotation'},
-cossack:{name:'Cossack squat',view:'front',base:{ft:90,ft2:-90,ua:-150,fa:-120,ua2:150,fa2:120,al:.8},keys:[{th:150,sh:162,th2:-150,sh2:-162,d:800,h:150},{t:-8,th:118,sh:188,th2:-118,sh2:-118,ft2:0,hx:96,d:800,h:300},{th:150,sh:162,th2:-150,sh2:-162,d:800,h:150},{t:8,th2:-118,sh2:-188,th:118,sh:118,ft:0,hx:124,d:800,h:300}],
+cossack:{name:'Cossack squat',view:'front',feet:[166,54],base:{ft:90,ft2:-90,ua:-150,fa:-120,ua2:150,fa2:120,al:.8},keys:[{hx:110,hy:GY-80,d:900,h:150},{t:-6,hx:142,hy:GY-40,ft2:-10,d:1000,h:350},{hx:110,hy:GY-80,d:1000,h:150},{t:6,hx:78,hy:GY-40,ft:10,d:1000,h:350}],
   cues:['Pies muy separados (vista de frente).','Baja sobre una pierna con el talón en el suelo y la otra estirada, puntera arriba.','Pecho alto. Alterna lados.'],q:'cossack squat técnica'},
 band_pullapart:{name:'Band pull-apart',view:'front',props:[{k:'band'}],base:{th:176,sh:180,ft:90,th2:-176,sh2:180,ft2:-90},keys:[{ua:90,fa:90,ua2:-90,fa2:-90,al:.18,d:650,h:150},{ua:90,fa:90,ua2:-90,fa2:-90,al:1,d:650,h:350}],
   cues:['Brazos estirados al frente a la altura del pecho (vista de frente).','Abre la goma juntando escápulas.','Controla la vuelta sin encoger los hombros.'],q:'band pull apart técnica'},
@@ -168,6 +168,15 @@ function solve(p,m){
   P.k2=add(P.hL,p.th2,L.th);P.a2=add(P.k2,p.sh2,L.sh);P.f2=add(P.a2,p.ft2,L.foot*(fr?.7:1));
   P.e1=add(P.sR,p.ua,L.ua*al);P.h1=add(P.e1,p.fa,L.fa*al);P.e2=add(P.sL,p.ua2,L.ua*al);P.h2=add(P.e2,p.fa2,L.fa*al);
   let dx,dy;const root=m.root||'low';
+  if(m.feet){ // pies fijos en el suelo: la cadera se mueve y las rodillas se resuelven con cinemática inversa
+    dx=p.hx;dy=p.hy;for(const k in P)P[k]=[P[k][0]+dx,P[k][1]+dy];
+    const legs=[['hR','k1','a1','f1',m.feet[0],1,p.ft],['hL','k2','a2','f2',m.feet[1],-1,p.ft2]];
+    for(const [h,k,a,ff,ax,side,ft] of legs){const H=P[h],A=[ax,GY-4];let vx=A[0]-H[0],vy=A[1]-H[1],d=Math.hypot(vx,vy);
+      const dm=L.th+L.sh-.5;if(d>dm){A[0]=H[0]+vx/d*dm;A[1]=H[1]+vy/d*dm;vx=A[0]-H[0];vy=A[1]-H[1];d=dm}
+      const ca=Math.max(-1,Math.min(1,(L.th*L.th+d*d-L.sh*L.sh)/(2*L.th*d))),an=Math.acos(ca),ux=vx/d,uy=vy/d;
+      const c1=[H[0]+(ux*Math.cos(an)-uy*Math.sin(an))*L.th,H[1]+(ux*Math.sin(an)+uy*Math.cos(an))*L.th],c2=[H[0]+(ux*Math.cos(-an)-uy*Math.sin(-an))*L.th,H[1]+(ux*Math.sin(-an)+uy*Math.cos(-an))*L.th];
+      P[k]=(c1[0]-c2[0])*side>0?c1:c2;P[a]=A;P[ff]=add(A,ft,L.foot*.7)}
+    return P}
   if(root==='hands'){dx=m.bar[0]-P.h1[0];dy=m.bar[1]-P.h1[1]}
   else if(root==='hip'){dx=p.hx;dy=p.hy}
   else{const ks=['a1','a2','f1','f2','k1','k2','h1','h2','e1','e2','sho','hip'];let my=P.head[1]+L.hr;for(const k of ks)my=Math.max(my,P[k][1]);
