@@ -93,12 +93,23 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .road summary{cursor:pointer;list-style:none;min-height:28px}.road summary::-webkit-details-marker{display:none}.road summary::after{content:' ›';color:var(--red2);font-weight:700}.road[open] summary::after{content:' ⌄'}.rph{font-size:15px;margin:16px 0 6px}.rbl{list-style:none;margin:0;padding:0}.rbl li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.rbl li:last-child{border-bottom:0}.rbl .rn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1.5px solid var(--line)}.rbl li.now .rn{background:var(--red);border-color:var(--red);color:#fff}.rbl li.past{opacity:.55}.rbl li.past .rn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .gdec li{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.gdec li:last-child{border-bottom:0}.gses{padding:8px 0;border-bottom:1px solid var(--line)}.gses:last-child{border-bottom:0}.gses .small{margin-top:3px}@media(max-width:440px){.gdec li{grid-template-columns:1fr;gap:2px}}
 .cdown{display:flex;gap:14px;align-items:center}.cdown .big{font-stretch:112%;font-size:44px;font-weight:850;color:var(--red2);line-height:1}
-.cal .calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cal .calh .icon{font-size:22px}
-.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.calg .dw{font-size:12px;color:var(--mute);font-weight:700;padding:2px 0}
-.cd{border:1px solid transparent;background:none;border-radius:8px;min-height:46px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px}
-.cd.tod{border-color:var(--ink)}.cd.sel{background:var(--ink);color:var(--bg)}.cd.start span{color:var(--red2);font-weight:800}.cd.sel.start span{color:inherit}
-.cd i,.calk span{display:flex;gap:3px;justify-content:center;align-items:center}.calk{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
-em[class^=m-]{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}.m-plan{border:1.5px solid var(--red2)}.m-done{background:var(--ok)}.m-skip{background:var(--mute)}.m-prog{background:var(--red2)}.m-class{background:var(--ink);border-radius:2px!important}
+.cal .calh{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.cal .calh h3{font-size:22px;margin-top:2px}
+.cnav{width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;text-align:center}.calg .dw{font-size:12px;color:var(--mute);font-weight:700;padding:0 0 4px}
+.cd{position:relative;border:0;background:none;height:42px;display:grid;place-items:center;padding:0;font-size:15px;font-variant-numeric:tabular-nums}
+.cd .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid transparent}
+.cd.past:not(.d-done):not(.d-skip) .n{color:var(--mute)}
+.cd.d-plan .n{border-color:var(--red2);font-weight:800;color:var(--ink)}
+.cd.d-prog .n{background:var(--red2);color:#fff;font-weight:800}
+.cd.d-done .n{background:var(--ink);color:var(--bg);font-weight:800}
+.cd.d-skip .n{background:var(--line);color:var(--mute);text-decoration:line-through}
+.cd.tod .n{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.cd.start:not(.d-done) .n{background:var(--red);border-color:var(--red);color:#fff}
+.cd.sel .n{outline:2px dashed var(--mute);outline-offset:2px}
+.cb{display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--red2);flex:none}.cd .cb{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+.calk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.calk span{display:flex;gap:6px;align-items:center}
+.kd{width:12px;height:12px;border-radius:50%;border:2px solid transparent;display:inline-block}.kd.d-plan{border-color:var(--red2)}.kd.d-done{background:var(--ink)}.kd.d-skip{background:var(--line)}.kd.d-start{background:var(--red)}
+.cday{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .cli{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.cli:last-child{border-bottom:0}.cli .back{white-space:nowrap}
 .psec{margin:22px 0 2px;font-size:17px}.psub{margin:0 0 10px}.chips{flex-wrap:wrap;gap:8px}
 .chip.on.pain{background:var(--red);border-color:var(--red);color:#fff}
@@ -321,7 +332,7 @@ function vHoy(){
     h+=`<section class="hero"><span class="k">${ip?'Sesión en curso':'Próxima sesión'} · Semana ${esc(n.week)} · Sesión ${esc(n.label)}${n.optional?' (opcional)':''}</span>
     <h1>${esc(n.title)}</h1><p>${planDate(n)?'Prevista el '+fmtDL(planDate(n))+' · ':''}${esc(n.focus||'')} · ${mins(n)} min de trabajo</p>${blockBar(n,true)}
     <div class="row"><button class="btn" data-act="start" data-id="${esc(n.id)}">${ip?'Continuar':'Empezar entrenamiento'}</button><button class="btn ghost" data-act="open" data-id="${esc(n.id)}">Ver sesión</button></div></section>`}
-  if(S.sessions.length)h+=`<button class="btn ghost wide" data-act="cal" style="margin:0 0 12px">📅 Ver calendario</button>`;
+  if(S.sessions.length)h+=calCard();
   const done=Object.values(S.logs).filter(l=>l.status==='done');
   const ws=weekStart();
   const wkDone=done.filter(l=>(l.date||'')>=ws).length;
@@ -353,7 +364,6 @@ function vRutina(){
   if(!S.loaded.sessions)return`<p class="empty">Cargando…</p>`;
   const m=S.meta||{};let h=`<h1 style="font-size:32px;margin:8px 0 6px">${esc(m.blockName||'Tu rutina')}</h1>`;
   if(m.blockGoal)h+=`<p class="mute">${esc(m.blockGoal)}</p>`;
-  h+=`<button class="btn ghost sm" data-act="cal" style="margin:0 0 10px">📅 Calendario</button>`;
   h+=vRoad();
   if(genAvail()){const p=pendingB1();h+=`<div class="card"><h3 style="margin-top:0">Bloque 2 · Fuerza base</h3><p class="small mute">El algoritmo lee tus series, marcas, RPE y opciones marcadas del bloque 1 y calcula el bloque 2.${p?` Te faltan ${p} sesiones del bloque 1: puedes ver la propuesta ya, pero conviene crearlo al terminar la semana 4.`:''}</p><button class="btn ghost sm" data-act="gen">${S.sessions.some(isB2)?'Recalcular el bloque 2':'Ver propuesta del bloque 2'}</button></div>`}
   h+=`<button class="btn wide" data-act="adapt" style="margin:6px 0 4px">Ajustar la rutina con Claude</button>`;
@@ -571,22 +581,23 @@ async function shiftCal(n,t){if(!(n>0))return;t.disabled=true;
 function calEvents(){const ev={};const add=(d,o)=>{if(d)(ev[d]=ev[d]||[]).push(o)};
   for(const s of S.sessions){const l=logOf(s.id);if(l?.status==='done')add(l.date,{k:'done',s});else if(l?.status==='skipped')add(l.date||planDate(s),{k:'skip',s});else add(planDate(s),{k:l?.status==='in_progress'?'prog':'plan',s})}
   for(const c of S.classes)add(c.date,{k:'class',c});return ev}
-function vCal(){const ev=calEvents();const st=S.meta?.startDate;
-  const ym=S.calM||(st&&daysTo(st)>0?st:today()).slice(0,7);S.calM=ym;const [y,m]=ym.split('-').map(Number);
+function calCard(){const ev=calEvents();const st=S.meta?.startDate;
+  const ym=S.calM||(st&&daysTo(st)>0?st:today()).slice(0,7);const [y,m]=ym.split('-').map(Number);
   const first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate();
-  let h=`<button class="back" style="display:block" data-act="close">‹ Volver</button><h1 style="font-size:30px;margin:8px 0 10px">Calendario</h1>`;
-  const lg=lagInfo();if(st&&daysTo(st)>0)h+=`<p class="mute" style="margin-top:0">Faltan <b>${daysTo(st)} días</b> para empezar (${fmtDL(st)}).</p>`;
-  h+=`<div class="card cal"><div class="calh"><button class="icon" data-act="calm" data-n="-1" aria-label="Mes anterior">‹</button><b>${cap(first.toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</b><button class="icon" data-act="calm" data-n="1" aria-label="Mes siguiente">›</button></div>
+  const chev=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  let h=`<section class="card cal"><div class="calh"><div><span class="mute small">Calendario</span><h3>${cap(first.toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</h3></div><div class="row" style="gap:4px"><button class="cnav" data-act="calm" data-n="-1" aria-label="Mes anterior">${chev('M15 5l-7 7 7 7')}</button><button class="cnav" data-act="calm" data-n="1" aria-label="Mes siguiente">${chev('M9 5l7 7-7 7')}</button></div></div>
   <div class="calg">${DOW.map(d=>`<span class="dw">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}`;
-  for(let d=1;d<=dim;d++){const ds=ym+'-'+pad(d);const e=ev[ds]||[];const cls=[ds===today()?'tod':'',ds===S.calD?'sel':'',st&&ds===st?'start':''].join(' ');
-    h+=`<button class="cd ${cls}" data-act="cald" data-d="${ds}" aria-label="${fmtDL(ds)}${e.length?': '+e.length+' eventos':''}"><span>${d}</span><i>${e.map(x=>`<em class="m-${x.k}"></em>`).join('')}</i></button>`}
-  h+=`</div><div class="calk small mute"><span><em class="m-plan"></em>Prevista</span><span><em class="m-done"></em>Hecha</span><span><em class="m-skip"></em>Saltada</span><span><em class="m-class"></em>Clase del box</span></div></div>`;
+  for(let d=1;d<=dim;d++){const ds=ym+'-'+pad(d);const e=ev[ds]||[];const ks=new Set(e.map(x=>x.k));
+    const main=ks.has('done')?'done':ks.has('prog')?'prog':ks.has('plan')?'plan':ks.has('skip')?'skip':'';
+    const cls=['cd',main&&'d-'+main,ds===today()&&'tod',ds===S.calD&&'sel',st&&ds===st&&'start',ds<today()&&'past'].filter(Boolean).join(' ');
+    h+=`<button class="${cls}" data-act="cald" data-d="${ds}" aria-label="${fmtDL(ds)}${e.length?': '+e.map(x=>x.k==='class'?'clase del box':'sesión '+x.s.label).join(', '):''}"><span class="n">${d}</span>${ks.has('class')?'<i class="cb"></i>':''}</button>`}
+  h+=`</div><div class="calk small mute">${st&&daysTo(st)>=0?'<span><b class="kd d-start"></b>Inicio'+'</span>':''}<span><b class="kd d-plan"></b>Prevista</span><span><b class="kd d-done"></b>Hecha</span><span><b class="kd d-skip"></b>Saltada</span><span><i class="cb"></i>Clase del box</span></div>`;
   const sel=S.calD;
-  if(sel){const e=ev[sel]||[];h+=`<div class="card"><h3 style="margin-top:0">${cap(fmtDL(sel))}</h3>`;
-    h+=e.length?`<ul class="clean">${e.map(x=>x.k==='class'?`<li class="cli"><span><em class="m-class"></em> Clase del box · ${esc(x.c.type||'')}</span></li>`:`<li class="cli"><span><em class="m-${x.k}"></em> <b>${esc(x.s.label)} · ${esc(x.s.title)}</b> <span class="small mute">· semana ${x.s.week} · ${{done:'hecha',skip:'saltada',plan:'prevista',prog:'en curso'}[x.k]}</span></span><button class="back" data-act="open" data-id="${esc(x.s.id)}">Ver ›</button></li>`).join('')}</ul>`:`<p class="small mute">Nada este día.</p>`;
+  if(sel){const e=ev[sel]||[];h+=`<div class="cday"><b>${cap(fmtDL(sel))}</b>`;
+    h+=e.length?`<ul class="clean">${e.map(x=>x.k==='class'?`<li class="cli"><span>Clase del box · ${esc(x.c.type||'')}</span></li>`:`<li class="cli"><span><b>${esc(x.s.label)} · ${esc(x.s.title)}</b> <span class="small mute">· ${{done:'hecha',skip:'saltada',plan:'prevista',prog:'en curso'}[x.k]}</span></span><button class="back" data-act="open" data-id="${esc(x.s.id)}">Ver ›</button></li>`).join('')}</ul>`:`<p class="small mute" style="margin:4px 0 0">Día libre.</p>`;
     h+=`</div>`}
-  h+=`<p class="small mute">Las fechas previstas salen de tus días de entrenamiento (Perfil: ${tDays().map(i=>DOWL[i]).join(', ')}). Si cambias la fecha de una sesión hecha, se mueve aquí.</p>`;
-  return h}
+  return h+`</section>`}
+function vCal(){return`<button class="back" style="display:block" data-act="close">‹ Volver</button>`+calCard()+`<p class="small mute">Las fechas previstas salen de tus días de entrenamiento (Perfil: ${tDays().map(i=>DOWL[i]).join(', ')}).</p>`}
 const isB2=s=>String(s.id).startsWith('b2');
 function genAvail(){if(!window.HGEN||!S.sessions.length)return false;const b2=S.sessions.filter(isB2);return b2.length?b2.every(s=>!logOf(s.id)):(S.road?.current||1)===1}
 function pendingB1(){return S.sessions.filter(s=>!isB2(s)&&!s.optional&&!isDone(s.id)).length}
