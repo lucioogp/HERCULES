@@ -122,7 +122,16 @@ ring_row:{name:'Ring row',root:'hands',bar:[150,70],props:[{k:'rings'}],keys:[{t
   cues:['Cuerpo en bloque y talones apoyados.','Tira de las anillas hasta el pecho con los codos pegados.','Cuanto más horizontal estés, más difícil.'],q:'ring row crossfit'},
 db_row:{name:'Remo con mancuerna',props:[{k:'db',at:'h1'}],base:{t:70,th:165,sh:190,ua2:150,fa2:175},keys:[{ua:180,fa:180,d:700,h:100},{ua:-110,fa:180,d:700,h:300}],
   cues:['Espalda recta y casi paralela al suelo, con la mano libre apoyada.','Tira con el codo hacia la cadera.','Baja estirando el brazo del todo.'],q:'dumbbell row técnica'},
-box_jump:{name:'Box jump',props:[{k:'box'}],keys:[{hx:100,d:400,h:150},{t:40,th:130,sh:215,ua:-150,fa:-150,hx:100,d:350,h:0},{t:15,th:85,sh:190,ua:40,fa:30,lift:62,hx:138,d:300,h:0},{t:35,th:120,sh:212,ua:70,fa:70,lift:46,hx:166,d:220,h:80},{lift:46,hx:172,d:300,h:250},{hx:100,d:700,h:100}],
+box_jump:{name:'Box jump',props:[{k:'box'}],keys:[
+  {hx:100,hy:96,A1:[100,181],A2:[98,181],d:600,h:150},
+  {hx:90,hy:128,t:40,ua:-150,fa:-150,A1:[100,181],A2:[98,181],d:350,h:0},
+  {hx:128,hy:62,t:12,ua:40,fa:30,A1:[146,112],A2:[142,114],ft:110,d:300,h:0},
+  {hx:160,hy:104,t:35,ua:70,fa:70,A1:[174,136],A2:[170,136],d:220,h:80},
+  {hx:172,hy:52,A1:[174,136],A2:[170,136],d:350,h:300},
+  {hx:162,hy:100,t:22,ua:60,fa:60,A1:[174,136],A2:[124,181],d:650,h:100},
+  {hx:128,hy:98,t:6,ua:150,fa:150,A1:[174,136],A2:[124,181],d:500,h:0},
+  {hx:126,hy:96,A1:[128,181],A2:[124,181],d:450,h:250},
+  {hx:100,hy:96,A1:[100,181],A2:[98,181],d:600,h:0}],
   cues:['Salto con brazos y cadera desde una media sentadilla.','Aterriza con los dos pies en la caja.','Extiende la cadera arriba y baja paso a paso para cuidar los tendones de Aquiles.'],q:'box jump crossfit técnica'},
 single_under:{name:'Comba (saltos simples)',props:[{k:'rope'}],base:{ua:162,fa:120,ft:110},keys:[{rope:'up',d:130,h:0},{rope:'front',lift:4,d:130,h:0},{rope:'down',lift:6,d:130,h:0},{rope:'back',lift:2,d:130,h:0}],
   cues:['Codos pegados al cuerpo; la cuerda gira con las muñecas.','Saltos pequeños de puntillas.','Mirada al frente y ritmo constante.'],q:'jump rope technique crossfit'},
@@ -159,6 +168,11 @@ function match(item){if(item&&item.move&&M[item.move])return item.move;const n=n
 
 /* ---------- cinemática ---------- */
 function full(m,k){const b=m.base||{};const p={...D,...b,...k};for(const x of PAIR){const x2=x+'2';if(!(x2 in b)&&!(x2 in k))p[x2]=p[x]}return p}
+function ik(H,A,side){let vx=A[0]-H[0],vy=A[1]-H[1],d=Math.hypot(vx,vy)||1;A=[A[0],A[1]];
+  const dm=L.th+L.sh-.5;if(d>dm){A[0]=H[0]+vx/d*dm;A[1]=H[1]+vy/d*dm;vx=A[0]-H[0];vy=A[1]-H[1];d=dm}
+  const an=Math.acos(Math.max(-1,Math.min(1,(L.th*L.th+d*d-L.sh*L.sh)/(2*L.th*d)))),ux=vx/d,uy=vy/d;
+  const c1=[H[0]+(ux*Math.cos(an)-uy*Math.sin(an))*L.th,H[1]+(ux*Math.sin(an)+uy*Math.cos(an))*L.th],c2=[H[0]+(ux*Math.cos(an)+uy*Math.sin(an))*L.th,H[1]+(-ux*Math.sin(an)+uy*Math.cos(an))*L.th];
+  return[(c1[0]-c2[0])*side>0?c1:c2,A]}
 function solve(p,m){
   const P={hip:[0,0]};const fr=m.view==='front',al=p.al==null?1:p.al;
   P.sho=add(P.hip,p.t,L.t);P.head=add(P.sho,p.t+p.hn,L.neck+L.hr);
@@ -171,11 +185,11 @@ function solve(p,m){
   if(m.feet){ // pies fijos en el suelo: la cadera se mueve y las rodillas se resuelven con cinemática inversa
     dx=p.hx;dy=p.hy;for(const k in P)P[k]=[P[k][0]+dx,P[k][1]+dy];
     const legs=[['hR','k1','a1','f1',m.feet[0],1,p.ft],['hL','k2','a2','f2',m.feet[1],-1,p.ft2]];
-    for(const [h,k,a,ff,ax,side,ft] of legs){const H=P[h],A=[ax,GY-4];let vx=A[0]-H[0],vy=A[1]-H[1],d=Math.hypot(vx,vy);
-      const dm=L.th+L.sh-.5;if(d>dm){A[0]=H[0]+vx/d*dm;A[1]=H[1]+vy/d*dm;vx=A[0]-H[0];vy=A[1]-H[1];d=dm}
-      const ca=Math.max(-1,Math.min(1,(L.th*L.th+d*d-L.sh*L.sh)/(2*L.th*d))),an=Math.acos(ca),ux=vx/d,uy=vy/d;
-      const c1=[H[0]+(ux*Math.cos(an)-uy*Math.sin(an))*L.th,H[1]+(ux*Math.sin(an)+uy*Math.cos(an))*L.th],c2=[H[0]+(ux*Math.cos(-an)-uy*Math.sin(-an))*L.th,H[1]+(ux*Math.sin(-an)+uy*Math.cos(-an))*L.th];
-      P[k]=(c1[0]-c2[0])*side>0?c1:c2;P[a]=A;P[ff]=add(A,ft,L.foot*.7)}
+    for(const [h,k,a,ff,ax,side,ft] of legs){const r=ik(P[h],[ax,GY-4],side);P[k]=r[0];P[a]=r[1];P[ff]=add(r[1],ft,L.foot*.7)}
+    return P}
+  if(p.A1&&p.A2){ // pies colocados en cada fotograma (vista de perfil, rodillas hacia delante)
+    dx=p.hx;dy=p.hy;for(const k in P)P[k]=[P[k][0]+dx,P[k][1]+dy];
+    for(const [k,a,ff,A,ft] of [['k1','a1','f1',p.A1,p.ft],['k2','a2','f2',p.A2,p.ft2]]){const r=ik(P.hip,A,1);P[k]=r[0];P[a]=r[1];P[ff]=add(r[1],ft,L.foot)}
     return P}
   if(root==='hands'){dx=m.bar[0]-P.h1[0];dy=m.bar[1]-P.h1[1]}
   else if(root==='hip'){dx=p.hx;dy=p.hy}
@@ -191,7 +205,7 @@ function poseAt(m,time){
   i=i%ks.length;const a=ks[i],b=ks[(i+1)%ks.length];
   const hold=a.h||0;const u=t<hold?0:ease(Math.min(1,(t-hold)/(b.d||500)));
   const pa=full(m,a),pb=full(m,b),p={};
-  for(const key of new Set([...Object.keys(pa),...Object.keys(pb)])){const x=pa[key],y=pb[key];p[key]=typeof x==='number'&&typeof y==='number'?(ANG.has(key)?x+(((y-x)%360+540)%360-180)*u:lerp(x,y,u)):(u<.5?x:y)}
+  for(const key of new Set([...Object.keys(pa),...Object.keys(pb)])){const x=pa[key],y=pb[key];p[key]=typeof x==='number'&&typeof y==='number'?(ANG.has(key)?x+(((y-x)%360+540)%360-180)*u:lerp(x,y,u)):Array.isArray(x)&&Array.isArray(y)?[lerp(x[0],y[0],u),lerp(x[1],y[1],u)]:(u<.5?x:y)}
   if(pa.hx==null&&pb.hx==null)delete p.hx;
   const A=solve(pa,m),B=solve(pb,m),P=solve(p,m);
   const ballA=pa.ball||mid(A),ballB=pb.ball||mid(B);
