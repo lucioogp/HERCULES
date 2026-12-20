@@ -340,7 +340,7 @@ function vSession(id){
       if(li?.fb?.length)r+=`<div class="small sug">Feedback: ${li.fb.map(f=>esc((FB.find(x=>x[0]===f)||[,f])[1])).join(', ')}${li.note?' · '+esc(li.note):''}</div>`;
       return`<div class="item">${itemLine(it)}${r}</div>`}).join('')}
     ${w?.result?`<div class="item"><b>Resultado: ${esc(w.result)}</b> ${w.scaled?'<span class="pill">Escalado</span>':'<span class="pill">Rx</span>'}${w.note?`<div class="small mute">${esc(w.note)}</div>`:''}</div>`:''}</div>`}
-  if(l?.status!=='done')h+=`<div class="row" style="margin-top:8px"><button class="btn" data-act="start" data-id="${esc(id)}">${l?.status==='in_progress'?'Continuar':'Empezar'}</button>${l?.status==='skipped'?`<button class="btn ghost" data-act="unskip" data-id="${esc(id)}">Recuperar sesión</button>`:`<button class="btn ghost" data-act="skip" data-id="${esc(id)}">Saltar esta sesión</button>`}</div>`;
+  if(l?.status!=='done')h+=`<div class="row" style="margin-top:8px"><button class="btn" data-act="start" data-id="${esc(id)}">${l?.status==='in_progress'?'Continuar':'Empezar'}</button>${l?.status==='in_progress'?`<button class="btn ghost" data-act="reset" data-id="${esc(id)}">Reiniciar sesión</button>`:''}${l?.status==='skipped'?`<button class="btn ghost" data-act="unskip" data-id="${esc(id)}">Recuperar sesión</button>`:`<button class="btn ghost" data-act="skip" data-id="${esc(id)}">Saltar esta sesión</button>`}</div>`;
   else h+=`<button class="btn ghost" data-act="start" data-id="${esc(id)}" style="margin-top:8px">Editar registro</button>`;
   return h}
 
@@ -561,6 +561,7 @@ document.addEventListener('click',async e=>{
   if(a==='close'){S.view=null;render(true);scrollTo(0,0);return}
   if(a==='start'){S.view={type:'workout',id};S.draft=null;tReset();render(true);scrollTo(0,0);return}
   if(a==='wexit'){if(S.draft)flush(draftPath(),()=>clean(S.draft)).catch(()=>{});S.view={type:'session',id:S.view.id};S.draft=null;tReset();render(true);return}
+  if(a==='reset'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent='¿Borrar lo apuntado? Toca otra vez';return}if(S.draft&&S.draft.id===id){clearTimeout(tmr['logs/'+id]);S.draft=null}delete S.logs[id];del('logs/'+id).catch(()=>{});toast('Sesión reiniciada');render();return}
   if(a==='skip'||a==='unskip'){const s=S.sessions.find(x=>x.id===id);if(a==='skip')save('logs/'+id,{id,sessionId:id,title:s?.title||'',status:'skipped',date:today()}).catch(()=>{});else del('logs/'+id).catch(()=>{});return}
   if(a==='adapt'){S.view={type:'adapt'};if(t.dataset.mode)S.adapt.mode=t.dataset.mode;render(true);scrollTo(0,0);return}
   if(a==='how'&&HM){const box=t.closest('.item')||t.parentNode;let pnl=box.querySelector('.howbox');if(pnl){pnl.remove();t.setAttribute('aria-expanded','false');return}
