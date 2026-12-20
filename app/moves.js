@@ -72,6 +72,45 @@ hang_power_snatch:{name:'Hang power snatch',props:[{k:'bar'}],keys:[
   {hx:97,hy:96,t:0,B:[112,45],es:'d',A1:[100,181],A2:[97,181],d:500,h:0},
   {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:450,h:0}],
   cues:['Agarre ancho, barra a la altura de los muslos.','Extiende la cadera de forma explosiva y tira de la barra pegada al cuerpo.','Recibe arriba con los brazos bloqueados en media sentadilla.'],q:'hang power snatch crossfit técnica'},
+front_squat:{name:'Front squat',props:[{k:'bar'}],keys:[
+  {hx:97,hy:96,t:0,B:[109,41],es:'f',A1:[100,181],A2:[97,181],d:900,h:200},
+  {hx:86,hy:140,t:18,B:[113,88],es:'f',A1:[100,181],A2:[97,181],d:1000,h:250}],
+  cues:['Barra apoyada en los hombros, codos muy altos y apuntando al frente.','Baja con el torso vertical, rompiendo el paralelo.','Sube manteniendo los codos arriba para que la barra no caiga hacia delante.'],q:'front squat crossfit técnica'},
+hang_muscle_clean:{name:'Hang muscle clean',props:[{k:'bar'}],keys:[
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:500,h:200},
+  {hx:84,hy:106,t:22,B:[108,116],A1:[100,181],A2:[97,181],d:450,h:60},
+  {hx:93,hy:92,t:-6,B:[105,95],A1:[100,176],A2:[97,176],ft:135,ft2:135,d:220,h:0},
+  {hx:97,hy:94,t:0,B:[108,62],es:'u',A1:[100,176],A2:[97,176],ft:135,ft2:135,d:220,h:0},
+  {hx:97,hy:96,t:0,B:[109,41],es:'f',A1:[100,181],A2:[97,181],d:220,h:350},
+  {hx:97,hy:96,t:0,B:[106,70],es:'d',A1:[100,181],A2:[97,181],d:450,h:0},
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:400,h:0}],
+  cues:['Desde la cadera, extiende piernas y cadera de forma explosiva.','Tira con los codos altos y hacia fuera, la barra pegada al cuerpo.','Gira los codos por delante a rack sin volver a flexionar las rodillas.'],q:'hang muscle clean'},
+hang_power_clean:{name:'Hang power clean',props:[{k:'bar'}],keys:[
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:500,h:200},
+  {hx:84,hy:106,t:22,B:[108,116],A1:[100,181],A2:[97,181],d:450,h:60},
+  {hx:92,hy:91,t:-8,B:[105,96],A1:[100,176],A2:[97,176],ft:135,ft2:135,d:200,h:0},
+  {hx:98,hy:92,t:0,B:[108,62],es:'u',A1:[100,176],A2:[97,176],ft:135,ft2:135,d:160,h:0},
+  {hx:88,hy:112,t:10,B:[108,57],es:'f',A1:[100,181],A2:[97,181],d:170,h:250},
+  {hx:97,hy:96,t:0,B:[109,41],es:'f',A1:[100,181],A2:[97,181],d:450,h:300},
+  {hx:97,hy:96,t:0,B:[106,70],es:'d',A1:[100,181],A2:[97,181],d:450,h:0},
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:400,h:0}],
+  cues:['Barra a la altura de la cadera, ligera flexión de rodillas.','Extiende cadera y piernas de forma explosiva.','Métete debajo rápido y recibe en rack frontal en media sentadilla.'],q:'hang power clean crossfit técnica'},
+snatch_balance:{name:'Snatch balance',props:[{k:'bar'}],keys:[
+  {hx:97,hy:96,t:0,B:[90,41],es:'d',A1:[100,181],A2:[97,181],d:600,h:250},
+  {hx:93,hy:106,t:4,B:[88,51],es:'d',A1:[100,181],A2:[97,181],d:300,h:0},
+  {hx:86,hy:138,t:24,B:[102,32],A1:[100,181],A2:[97,181],d:280,h:400},
+  {hx:97,hy:96,t:0,B:[100,-13],A1:[100,181],A2:[97,181],d:700,h:250},
+  {hx:97,hy:96,t:0,B:[90,41],es:'d',A1:[100,181],A2:[97,181],d:600,h:0}],
+  cues:['Barra en la espalda con agarre de snatch.','Dip corto y empuja tu cuerpo hacia abajo, bajo la barra.','Recibe en overhead squat con los brazos bloqueados y ponte de pie.'],q:'snatch balance técnica'},
+hang_muscle_snatch:{name:'Hang muscle snatch',props:[{k:'bar'}],keys:[
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:500,h:200},
+  {hx:84,hy:106,t:22,B:[108,116],A1:[100,181],A2:[97,181],d:450,h:60},
+  {hx:93,hy:92,t:-6,B:[105,95],A1:[100,176],A2:[97,176],ft:135,ft2:135,d:220,h:0},
+  {hx:97,hy:94,t:0,B:[108,45],es:'u',A1:[100,176],A2:[97,176],ft:135,ft2:135,d:220,h:0},
+  {hx:97,hy:96,t:0,B:[101,-13],A1:[100,181],A2:[97,181],d:260,h:350},
+  {hx:97,hy:96,t:0,B:[112,45],es:'d',A1:[100,181],A2:[97,181],d:500,h:0},
+  {hx:96,hy:97,t:2,B:[104,100],A1:[100,181],A2:[97,181],d:400,h:0}],
+  cues:['Agarre ancho, barra en la cadera.','Extiende y tira con los codos altos, la barra pegada al cuerpo.','Gira y empuja la barra arriba sin volver a flexionar las rodillas.'],q:'hang muscle snatch'},
 ohs:{name:'Overhead squat',props:[{k:'bar'}],keys:[{ua:-5,fa:-5,d:1000,h:200},{...SQ,t:28,ua:-12,fa:-12,d:1100,h:300}],
   cues:['Agarre ancho y brazos bloqueados.','Empuja la barra hacia el techo durante toda la bajada.','La barra se mantiene sobre la mitad del pie.'],q:'overhead squat técnica crossfit'},
 db_snatch:{name:'Snatch con mancuerna',props:[{k:'db',at:'h1'}],keys:[{t:60,th:115,sh:195,ua2:170,fa2:170,d:600,h:150},{lift:4,ua:90,fa:40,ua2:180,fa2:180,d:220,h:0},{ua:5,fa:6,ua2:180,fa2:180,d:200,h:300},{t:60,th:115,sh:195,ua2:170,fa2:170,d:700,h:0}],
@@ -171,8 +210,8 @@ stretch_shoulder:{name:'Estiramiento de hombro y dorsal',keys:[{ua:180,fa:180,d:
 const RULES=[
  [/descanso/,null],[/kip swing/,'kip_swing'],[/thruster/,'thruster'],[/wall ?ball/,'wall_ball'],[/swing.*rus|rusos?/,'kb_swing_ru'],[/kettlebell swing|kb swing|swings?/,'kb_swing'],
  [/kettlebell deadlift|kb deadlift|peso muerto con kettlebell/,'kb_deadlift'],[/peso muerto|deadlift/,'deadlift'],[/good ?morning/,'good_morning'],
- [/snatch.*mancuerna|mancuerna.*snatch|db snatch/,'db_snatch'],[/progresion de snatch|overhead squat|snatch balance/,'ohs'],[/snatch/,'hang_power_snatch'],
- [/zancadas? goblet/,'goblet_lunge'],[/goblet/,'goblet_squat'],[/sentadilla trasera|back squat/,'back_squat'],[/sentadilla frontal|front squat/,'thruster'],
+ [/snatch.*mancuerna|mancuerna.*snatch|db snatch/,'db_snatch'],[/snatch balance/,'snatch_balance'],[/muscle snatch/,'hang_muscle_snatch'],[/hang muscle clean|muscle clean/,'hang_muscle_clean'],[/hang power clean/,'hang_power_clean'],[/progresion de snatch|overhead squat/,'ohs'],[/snatch/,'hang_power_snatch'],
+ [/zancadas? goblet/,'goblet_lunge'],[/goblet/,'goblet_squat'],[/sentadilla trasera|back squat/,'back_squat'],[/sentadilla frontal|front squat/,'front_squat'],
  [/sentadillas? al aire|air squat/,'air_squat'],[/cossack/,'cossack'],[/spiderman/,'spiderman_lunge'],[/zancadas?.*mancuerna/,'db_lunge'],[/zancada|lunge/,'lunge'],
  [/press estricto|strict press/,'strict_press'],[/push ?press/,'push_press'],[/clean|progresion con barra/,'power_clean'],
  [/dominadas? estrictas?|strict pull/,'strict_pullup'],[/scap/,'scap_pullup'],[/kip swing/,'kip_swing'],[/toes.?to.?bar|t2b/,'t2b'],[/knee raise/,'knee_raise'],[/ring row/,'ring_row'],[/dominada|pull-?up/,'kipping_pullup'],
@@ -184,7 +223,12 @@ const RULES=[
  [/isquio|espalda baja/,'stretch_ham'],[/hombro|dorsal|muneca/,'stretch_shoulder'],[/cadera|tobillo|cuadriceps|gemelo|movilidad/,'stretch_hip']
 ];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function match(item){if(item&&item.move&&M[item.move])return item.move;const n=norm(item&&item.name);for(const [re,id] of RULES)if(re.test(n))return id;return null}
+function one(t){const n=norm(t);for(const [re,id] of RULES)if(re.test(n))return id;return null}
+function match(item){if(item&&item.move&&M[item.move])return item.move;return one(item&&item.name)}
+/* varios movimientos en un ejercicio (p. ej. progresiones): «moves» o los que se nombran en el detalle */
+function matchAll(item){if(item&&Array.isArray(item.moves)){const l=item.moves.filter(x=>M[x]);if(l.length)return l}
+  const parts=String(item&&item.detail||'').split(/[,·;]| y /).map(one).filter(Boolean);const u=[...new Set(parts)];
+  if(u.length>1)return u;const m=match(item);return m?[m]:[]}
 
 /* ---------- cinemática ---------- */
 function full(m,k){const b=m.base||{};const p={...D,...b,...k};for(const x of PAIR){const x2=x+'2';if(!(x2 in b)&&!(x2 in k))p[x2]=p[x]}return p}
@@ -289,5 +333,5 @@ function mount(svg,id){const pl={svg,id,t0:performance.now(),playing:!reduce()};
 function toggle(svg){for(const pl of players)if(pl.svg===svg){pl.playing=!pl.playing;if(pl.playing){pl.t0=performance.now();if(!raf)raf=requestAnimationFrame(loop)}return pl.playing}return false}
 function video(id){const m=M[id];return'https://www.youtube.com/results?search_query='+encodeURIComponent(m?m.q:'')}
 
-window.HMOVES={M,match,mount,toggle,video,svgAt,keyTime,VB,box,ids:Object.keys(M)};
+window.HMOVES={M,match,matchAll,mount,toggle,video,svgAt,keyTime,VB,box,ids:Object.keys(M)};
 })();

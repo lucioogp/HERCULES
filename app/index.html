@@ -123,6 +123,7 @@ ul.clean{list-style:none;padding:0;margin:0}
 .how ul{margin:0 0 8px;padding-left:18px;font-size:14px}
 .how li{margin-bottom:4px}
 .how a{color:var(--red2);font-weight:700;font-size:14px}
+.hsel{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}.hsel button{border:1px solid var(--line,#ddd);background:var(--card);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600;min-height:34px;color:inherit}.hsel button[aria-selected=true]{background:var(--red2);border-color:var(--red2);color:#fff}.hname{display:block;margin-bottom:6px;font-size:14px}
 .how .tip{font-size:12px;color:var(--mute);text-align:center;margin-top:2px}
 @media(max-width:440px){.how{grid-template-columns:1fr}.how>div:first-child{max-width:230px;margin:0 auto;width:100%}}
 .lvl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;width:100%;text-align:left}
@@ -320,7 +321,8 @@ function vRutina(){
   if(cl.length)h+=`<div class="card" style="margin-top:20px"><h3>Historial de ajustes</h3><ul class="clean log small">${cl.slice(0,12).map(c=>`<li><b>${fmtD(c.date)}</b> · ${esc(c.text)}</li>`).join('')}</ul></div>`;
   return h}
 
-function itemLine(it){const mv=HM&&HM.match(it);return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">¿Cómo se hace?</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
+function howShow(pnl,id){const m=HM.M[id],h=pnl.querySelector('.how');h.innerHTML=`<div><svg role="img" aria-label="Animación: ${esc(m.name)}" data-act="anim"></svg><div class="tip">Toca para pausar</div></div><div>${pnl.querySelector('.hsel')?`<b class="hname">${esc(m.name)}</b>`:''}<ul>${m.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><a href="${esc(HM.video(id))}" target="_blank" rel="noopener">Ver vídeo de demostración ›</a></div>`;const pl=HM.mount(h.querySelector('svg'),id);if(!pl.playing)h.querySelector('.tip').textContent='Toca para reproducir'}
+function itemLine(it){const ml=HM?(HM.matchAll(it)||[]):[],mv=ml.length>1?ml.join(','):(ml[0]||(HM&&HM.match(it)));return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">${ml.length>1?`¿Cómo se hacen? (${ml.length})`:'¿Cómo se hace?'}</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
 
 function vSession(id){
   const s=S.sessions.find(x=>x.id===id);
@@ -561,10 +563,11 @@ document.addEventListener('click',async e=>{
   if(a==='wexit'){if(S.draft)flush(draftPath(),()=>clean(S.draft)).catch(()=>{});S.view={type:'session',id:S.view.id};S.draft=null;tReset();render(true);return}
   if(a==='skip'||a==='unskip'){const s=S.sessions.find(x=>x.id===id);if(a==='skip')save('logs/'+id,{id,sessionId:id,title:s?.title||'',status:'skipped',date:today()}).catch(()=>{});else del('logs/'+id).catch(()=>{});return}
   if(a==='adapt'){S.view={type:'adapt'};if(t.dataset.mode)S.adapt.mode=t.dataset.mode;render(true);scrollTo(0,0);return}
-  if(a==='how'&&HM){const box=t.closest('.item')||t.parentNode;let pnl=box.querySelector('.how');if(pnl){pnl.remove();t.setAttribute('aria-expanded','false');return}
-    const id=t.dataset.m,m=HM.M[id];if(!m)return;pnl=document.createElement('div');pnl.className='how';
-    pnl.innerHTML=`<div><svg role="img" aria-label="Animación: ${esc(m.name)}" data-act="anim"></svg><div class="tip">Toca para pausar</div></div><div><ul>${m.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><a href="${esc(HM.video(id))}" target="_blank" rel="noopener">Ver vídeo de demostración ›</a></div>`;
-    t.after(pnl);t.setAttribute('aria-expanded','true');const pl=HM.mount(pnl.querySelector('svg'),id);if(!pl.playing)pnl.querySelector('.tip').textContent='Toca para reproducir';return}
+  if(a==='how'&&HM){const box=t.closest('.item')||t.parentNode;let pnl=box.querySelector('.howbox');if(pnl){pnl.remove();t.setAttribute('aria-expanded','false');return}
+    const ids=t.dataset.m.split(',').filter(x=>HM.M[x]);if(!ids.length)return;pnl=document.createElement('div');
+    pnl.innerHTML=(ids.length>1?`<div class="hsel" role="tablist">${ids.map((x,i)=>`<button role="tab" data-act="howsel" data-m="${esc(x)}" aria-selected="${i?'false':'true'}">${i+1}. ${esc(HM.M[x].name)}</button>`).join('')}</div>`:'')+'<div class="how"></div>';
+    pnl.className='howbox';t.after(pnl);t.setAttribute('aria-expanded','true');howShow(pnl,ids[0]);return}
+  if(a==='howsel'&&HM){const pnl=t.closest('.howbox');pnl.querySelectorAll('.hsel button').forEach(b=>b.setAttribute('aria-selected',b===t?'true':'false'));howShow(pnl,t.dataset.m);return}
   if(a==='anim'&&HM){const on=HM.toggle(t);const tip=t.parentNode.querySelector('.tip');if(tip)tip.textContent=on?'Toca para pausar':'Toca para reproducir';return}
   if(a==='ask')return ask();
   if(a==='apply')return apply();
