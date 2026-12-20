@@ -187,7 +187,7 @@ const MOVES={
   snatch:{name:'Snatch',unit:'kg'},bench_press:{name:'Press de banca',unit:'kg'},
   max_strict_pullups:{name:'Dominadas estrictas máx.',unit:'reps'},max_du:{name:'Double unders seguidos',unit:'reps'},
   fran:{name:'Fran',unit:'time'},calibracion_1:{name:'Calibración · AMRAP 12′',unit:'rounds'},
-  row_2k:{name:'Remo 2.000 m',unit:'time'},run_1k:{name:'Carrera 1 km',unit:'time'}
+  row_2k:{name:'Remo 2.000 m',unit:'time'},max_t2b:{name:'Toes-to-bar seguidos',unit:'reps'},cindy:{name:'Cindy · AMRAP 20′',unit:'rounds'},run_1k:{name:'Carrera 1 km',unit:'time'}
 };
 const KINDS={warmup:'Calentamiento',strength:'Fuerza',skill:'Técnica',wod:'WOD',accessory:'Accesorio',cooldown:'Calma'};
 const ZONES=['Hombro','Codo','Muñeca','Espalda baja','Cadera','Rodilla','Tobillo','Cuello'];
@@ -328,7 +328,7 @@ function vHoy(){
     <div class="row" style="margin-top:8px">${lg0.lag>=1?`<button class="btn sm" data-act="shift" data-n="${lg0.lag}">Mover ${lg0.lag} ${lg0.lag===1?'semana':'semanas'}</button>`:''}${lg0.overdue.length?`<button class="btn ghost sm" data-act="skipover">Saltar ${lg0.overdue.length===1?'la atrasada':'las '+lg0.overdue.length+' atrasadas'}</button>`:''}</div></div>`}
   if(!S.profile?.weightKg)h+=`<div class="banner"><b>Completa tu perfil.</b> Con tu peso, altura y experiencia Claude personaliza cargas y volumen. <button class="back" data-act="tab" data-tab="perfil">Ir al perfil ›</button></div>`;
   if(!S.sessions.length)h+=`<div class="hero"><span class="k">Rutina</span><h1>Aún no hay sesiones</h1><p>Pide a Claude que genere tu primer bloque.</p><button class="btn" data-act="adapt">Generar con Claude</button></div>`;
-  else if(!n)h+=`<div class="hero"><span class="k">${esc(S.meta?.blockName||'Bloque')}</span><h1>Bloque completado</h1><p>Buen trabajo. Pide a Claude el siguiente bloque a partir de tus registros y feedback.</p>${genAvail()?`<button class="btn" data-act="gen">Crear el bloque 2</button>`:`<button class="btn" data-act="adapt" data-mode="next">Generar siguiente bloque</button>`}</div>`;
+  else if(!n)h+=`<div class="hero"><span class="k">${esc(S.meta?.blockName||'Bloque')}</span><h1>Bloque completado</h1><p>Buen trabajo. ${genAvail()?`El algoritmo calcula el bloque ${genTarget()} a partir de tus registros, tests y opciones marcadas.`:'Pide a Claude el siguiente bloque a partir de tus registros y feedback.'}</p>${genAvail()?`<button class="btn" data-act="gen">Crear el bloque ${genTarget()}</button>`:`<button class="btn" data-act="adapt" data-mode="next">Generar siguiente bloque</button>`}</div>`;
   else{const lg=logOf(n.id);const ip=lg?.status==='in_progress';
     h+=`<section class="hero"><span class="k">${ip?'Sesión en curso':'Próxima sesión'} · Semana ${esc(n.week)} · Sesión ${esc(n.label)}${n.optional?' (opcional)':''}</span>
     <h1>${esc(n.title)}</h1><p>${planDate(n)?'Prevista el '+fmtDL(planDate(n))+' · ':''}${esc(n.focus||'')} · ${mins(n)} min de trabajo</p>${blockBar(n,true)}
@@ -366,7 +366,7 @@ function vRutina(){
   const m=S.meta||{};let h=`<h1 style="font-size:32px;margin:8px 0 6px">${esc(m.blockName||'Tu rutina')}</h1>`;
   if(m.blockGoal)h+=`<p class="mute">${esc(m.blockGoal)}</p>`;
   h+=vRoad();
-  if(genAvail()){const p=pendingB1();h+=`<div class="card"><h3 style="margin-top:0">Bloque 2 · Fuerza base</h3><p class="small mute">El algoritmo lee tus series, marcas, RPE y opciones marcadas del bloque 1 y calcula el bloque 2.${p?` Te faltan ${p} sesiones del bloque 1: puedes ver la propuesta ya, pero conviene crearlo al terminar la semana 4.`:''}</p><button class="btn ghost sm" data-act="gen">${S.sessions.some(isB2)?'Recalcular el bloque 2':'Ver propuesta del bloque 2'}</button></div>`}
+  if(genAvail()){const n=genTarget(),p=pendingB1(n),ex=S.sessions.some(s=>blockOf(s)===n);h+=`<div class="card"><h3 style="margin-top:0">${esc(HGEN.NAMES[n]||'Bloque '+n)}</h3><p class="small mute">El algoritmo lee tus series, marcas, tests, RPE y opciones marcadas del bloque ${n-1} y calcula el bloque ${n}.${p?` Te faltan ${p} sesiones del bloque ${n-1}: puedes ver la propuesta ya, pero conviene crearlo al terminar.`:''}</p><button class="btn ghost sm" data-act="gen">${ex?`Recalcular el bloque ${n}`:`Ver propuesta del bloque ${n}`}</button></div>`}
   h+=`<button class="btn wide" data-act="adapt" style="margin:6px 0 4px">Ajustar la rutina con Claude</button>`;
   const n=nextSession();const weeks=[...new Set(S.sessions.map(s=>s.week))];
   for(const w of weeks){const ss=S.sessions.filter(s=>s.week===w);
@@ -382,7 +382,7 @@ function howShow(pnl,id){const m=HM.M[id],h=pnl.querySelector('.how');h.innerHTM
 function itemLine(it){const ml=HM?(HM.matchAll(it)||[]):[],mv=ml.length>1?ml.join(','):(ml[0]||(HM&&HM.match(it)));return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">${ml.length>1?`¿Cómo se hacen? (${ml.length})`:'¿Cómo se hace?'}</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
 
 function vSession(id){
-  const s=S.sessions.find(x=>x.id===id);
+  const s=rs(S.sessions.find(x=>x.id===id));
   if(!s)return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">Esta sesión ya no existe en la rutina.</p>`;
   const l=logOf(id);let h=`<button class="back" style="display:block" data-act="close">‹ Volver</button>
   <span class="mute small">Semana ${esc(s.week)} · Sesión ${esc(s.label)}${s.optional?' · opcional':''} · ${planDate(s)?'prevista el '+fmtDL(planDate(s)):weekRange(s.week)}</span><h1 style="font-size:34px;margin:4px 0 6px">${esc(s.title)}</h1>
@@ -414,7 +414,7 @@ const draftPath=()=>'logs/'+S.draft.id;
 const saveDraft=()=>saveSoon(draftPath(),()=>clean(S.draft));
 
 function vWorkout(){
-  const s=S.sessions.find(x=>x.id===S.view.id);
+  const s=rs(S.sessions.find(x=>x.id===S.view.id));
   if(!s)return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">Sesión no encontrada.</p>`;
   if(!S.loaded.logs)return`<p class="empty">Cargando registro…</p>`;
   if(!S.draft||S.draft.id!==s.id){const l=logOf(s.id);S.draft=l?clean(l):newDraft(s);if(!l)save('logs/'+s.id,clean(S.draft)).catch(()=>{})}
@@ -599,42 +599,46 @@ function calCard(){const ev=calEvents();const st=S.meta?.startDate;
     h+=`</div>`}
   return h+`</section>`}
 function vCal(){return`<button class="back" style="display:block" data-act="close">‹ Volver</button>`+calCard()+`<p class="small mute">Las fechas previstas salen de tus días de entrenamiento (Perfil: ${tDays().map(i=>DOWL[i]).join(', ')}).</p>`}
-const isB2=s=>String(s.id).startsWith('b2');
-function genAvail(){if(!window.HGEN||!S.sessions.length)return false;const b2=S.sessions.filter(isB2);return b2.length?b2.every(s=>!logOf(s.id)):(S.road?.current||1)===1}
-function pendingB1(){return S.sessions.filter(s=>!isB2(s)&&!s.optional&&!isDone(s.id)).length}
-function genRun(){return HGEN.build({sessions:S.sessions.filter(s=>!isB2(s)),logs:S.logs,prs:S.prs,profile:S.profile||{},classes:S.classes,today:today(),startDate:S.meta?.block1Start||S.meta?.startDate})}
-function vGen(){let g;try{g=genRun()}catch(e){console.error(e);return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">No pude calcular el bloque: ${esc(e.message)}</p>`}
-  S.gen=g;const A=g.analysis;
+const blockOf=s=>s.block||(+(/^b(\d+)/.exec(String(s.id))||[])[1])||1;
+const isB2=s=>blockOf(s)>1;
+function curBlock(){return Math.max(1,...S.sessions.map(blockOf))}
+/* qué bloque puede calcular el algoritmo ahora: recalcular el último si aún no se ha empezado, o crear el siguiente */
+function genTarget(){if(!window.HGEN||!S.sessions.length)return null;const cb=curBlock();
+  if(cb>1&&S.sessions.filter(s=>blockOf(s)===cb).every(s=>!logOf(s.id))&&HGEN.BUILDERS[cb])return cb;
+  return HGEN.BUILDERS[cb+1]?cb+1:null}
+function genAvail(){return!!genTarget()}
+function pendingB1(n){n=n||genTarget()||2;return S.sessions.filter(s=>blockOf(s)===n-1&&!s.optional&&!isDone(s.id)).length}
+function genRun(n){return HGEN.BUILDERS[n]({sessions:S.sessions.filter(s=>blockOf(s)<n),logs:S.logs,prs:S.prs,profile:S.profile||{},classes:S.classes,today:today(),startDate:S.meta?.startDate})}
+/* escaleras de gimnásticos: el nivel se ajusta con lo que marcaste en sesiones anteriores */
+function ladHist(s,key){const out=[];for(const x of S.sessions){if((x.order||0)>=(s.order||0))continue;const l=logOf(x.id);if(l?.status!=='done')continue;
+  for(const b of x.blocks)for(const it of b.items)if(it.ladder===key)out.push((l.items?.[it.id]?.fb)||[])}return out}
+function rs(s){if(!s||!window.HGEN?.resolve||!s.blocks.some(b=>b.items.some(i=>i.ladder)))return s;
+  return{...s,blocks:s.blocks.map(b=>({...b,items:b.items.map(it=>it.ladder?HGEN.resolve(it,ladHist(s,it.ladder)):it)}))}}
+function vGen(){const n=genTarget();if(!n)return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">No hay ningún bloque que calcular ahora.</p>`;
+  let g;try{g=genRun(n)}catch(e){console.error(e);return`<button class="back" style="display:block" data-act="close">‹ Volver</button><p class="empty">No pude calcular el bloque: ${esc(e.message)}</p>`}
+  S.gen=g;S.genN=n;const A=g.analysis;const pend=pendingB1(n);const exists=S.sessions.some(s=>blockOf(s)===n);
   let h=`<button class="back" style="display:block" data-act="close">‹ Volver</button><h1 style="font-size:30px;margin:8px 0 4px">${esc(g.meta.blockName)}</h1><p class="mute">${esc(g.meta.blockGoal)}</p>`;
-  h+=`<div class="card"><h3 style="margin-top:0">Lo que he leído del bloque 1</h3><ul class="clean small"><li>Sesiones hechas: <b>${A.doneCount} de ${A.total}</b> (obligatorias ${A.doneReq}/${A.reqTotal}, opcionales ${A.doneOpt}/${A.optTotal})</li><li>RPE medio: <b>${A.rpeAvg!=null?String(Math.round(A.rpeAvg*10)/10).replace('.',','):'—'}</b></li><li>WODs registrados: <b>${A.wods.n}</b>${A.wods.n?`, ${A.wods.scaled} escalados`:''}</li><li>Clases del box: <b>${String(A.classesPerWeek).replace('.',',')}</b> por semana</li></ul>${pendingB1()?`<p class="small" style="color:var(--red2);margin-bottom:0">Faltan ${pendingB1()} sesiones del bloque 1. La propuesta cambiará cuando las registres.</p>`:''}</div>`;
-  h+=`<details class="card road"><summary><b>Cómo decide el algoritmo</b></summary><ol class="small" style="padding-left:18px;margin-bottom:0">
-<li><b>Cargas:</b> parte de tu 1RM estimado en cada básico (de tus series; si no hay, del perfil) y usa ondas de 5, 4 y 3 repeticiones al 72, 78 y 84%, con una semana 4 de descarga al 65%.</li>
-<li><b>Ajuste por levantamiento:</b> suma +1 por cada «Fácil» y resta 1 por cada «Muy duro», 1 por cada serie sin completar y 2 por cada «Molestia». Con +2 o más sube 5 puntos, con +1 sube 2,5, con −1 baja 5 y con −2 o menos baja 10.</li>
-<li><b>Molestias:</b> si marcaste molestia en un ejercicio, lo cambia por una variante más segura (box squat, peso muerto rumano, press con mancuernas o hang power clean) que va por RPE.</li>
-<li><b>Técnica:</b> si marcaste «Técnica», no sube la carga y añade un ejercicio de técnica en el calentamiento.</li>
-<li><b>Volumen:</b> con RPE medio de 8,5 o más, o con «Dormí mal» o «Poca energía» 3 veces o más, quita una serie. Con RPE de 6,5 o menos, o con «Me sentí fuerte» 3 veces, añade una.</li>
-<li><b>Frecuencia:</b> si completas menos del 70% de las sesiones obligatorias, o vas a 3 clases o más por semana, deja 2 sesiones. Si haces casi todas las C sin ir al límite, la C pasa a ser fija.</li>
-<li><b>Gimnásticos:</b> la progresión de dominadas depende de tu máximo (0, de 1 a 3, de 4 a 7 u 8 o más). Double-unders y toes-to-bar dependen del nivel de tu perfil y de tu feedback.</li>
-<li><b>WODs:</b> si escalaste la mitad o más, te marca la versión escalada. Con «Me sobró» 2 veces los alarga y con «No terminé» 2 veces los acorta. Si vas a 2 clases o más por semana, la C es aeróbica suave.</li></ol></details>`;
+  h+=`<div class="card"><h3 style="margin-top:0">Lo que he leído del bloque ${n-1}</h3><ul class="clean small"><li>Sesiones hechas: <b>${A.doneCount} de ${A.total}</b> (obligatorias ${A.doneReq}/${A.reqTotal}, opcionales ${A.doneOpt}/${A.optTotal})</li><li>RPE medio: <b>${A.rpeAvg!=null?String(Math.round(A.rpeAvg*10)/10).replace('.',','):'—'}</b></li><li>WODs registrados: <b>${A.wods.n}</b>${A.wods.n?`, ${A.wods.scaled} escalados`:''}</li><li>Clases del box: <b>${String(A.classesPerWeek).replace('.',',')}</b> por semana</li></ul>${pend?`<p class="small" style="color:var(--red2);margin-bottom:0">Faltan ${pend} sesiones del bloque ${n-1}. La propuesta cambiará cuando las registres.</p>`:''}</div>`;
+  h+=`<details class="card road"><summary><b>Cómo decide el algoritmo</b></summary><ol class="small" style="padding-left:18px;margin-bottom:0">${(HGEN.EXPLAIN[n]||[]).map(x=>`<li>${x}</li>`).join('')}</ol></details>`;
   h+=`<div class="card"><h3 style="margin-top:0">Decisiones</h3><ul class="clean gdec">${g.decisions.map(d=>`<li><b>${esc(d.area)}</b><span>${esc(d.text)}</span></li>`).join('')}</ul></div>`;
   const wks=[...new Set(g.sessions.map(s=>s.week))];
   for(const w of wks){h+=`<div class="wk"><h2>Semana ${w}</h2><span class="mute small">${weekRange(w)}</span></div><div class="card">`;
     for(const s of g.sessions.filter(x=>x.week===w)){const main=s.blocks.filter(b=>['strength','skill'].includes(b.kind)).flatMap(b=>b.items).map(it=>it.name+' '+it.detail);const wod=s.blocks.find(b=>b.kind==='wod');
-      h+=`<div class="gses"><b>${esc(s.label)} · ${esc(s.title)}</b>${s.optional?' <span class="pill">Opcional</span>':''}<div class="small">${main.map(esc).join('<br>')}</div>${wod?`<div class="small mute">WOD: ${esc(wod.format||wod.title)}</div>`:''}</div>`}
+      h+=`<div class="gses"><b>${esc(s.label)} · ${esc(s.title)}</b>${s.optional?' <span class="pill">Opcional</span>':''}<div class="small">${main.map(esc).join('<br>')}</div>${wod?`<div class="small mute">WOD: ${esc(wod.title)}${wod.format&&wod.format!==wod.title?' · '+esc(wod.format):''}</div>`:''}</div>`}
     h+=`</div>`}
-  h+=`<button class="btn wide" data-act="genapply">${S.sessions.some(isB2)?'Sustituir el bloque 2 por esta versión':'Crear el bloque 2'}</button><p class="small mute" style="text-align:center">Se añade a Rutina después de la semana ${g.firstWeek-1}. El bloque 1 se queda como historial.</p>`;
+  h+=`<button class="btn wide" data-act="genapply">${exists?`Sustituir el bloque ${n} por esta versión`:`Crear el bloque ${n}`}</button><p class="small mute" style="text-align:center">Se añade a Rutina después de la semana ${g.firstWeek-1}. Los bloques anteriores se quedan como historial.</p>`;
   return h}
-async function genApply(t){const g=S.gen;if(!g)return;t.disabled=true;
-  try{for(const s of S.sessions.filter(isB2))if(!logOf(s.id))await del('sessions/'+s.id);
-    for(const s of g.sessions)await save('sessions/'+s.id,s);
+async function genApply(t){const g=S.gen,n=S.genN;if(!g||!n)return;t.disabled=true;
+  try{for(const s of S.sessions.filter(s=>blockOf(s)===n))if(!logOf(s.id))await del('sessions/'+s.id);
+    for(const s of g.sessions)await save('sessions/'+s.id,{...s,block:n});
     const m=clean(S.meta||{id:'plan',changelog:[]});
-    if(!m.block1Name&&!S.sessions.some(isB2)){m.block1Name=m.blockName;m.block1Start=m.startDate}
-    m.blockName=g.meta.blockName;m.blockGoal=g.meta.blockGoal;m.coachNotes=g.meta.coachNotes;m.block=2;
-    m.lastGen={date:today(),version:HGEN.version,decisions:g.decisions};
-    m.changelog=[...(m.changelog||[]),{date:today(),by:'Algoritmo HERCULES',text:'Bloque 2 creado: '+g.decisions.map(d=>d.area+': '+d.text).join(' | ')}].slice(-60);
+    m.blocks=m.blocks||{};if(!m.blocks[n-1])m.blocks[n-1]={name:m.blockName,goal:m.blockGoal};
+    m.blockName=g.meta.blockName;m.blockGoal=g.meta.blockGoal;m.coachNotes=g.meta.coachNotes;m.block=n;m.blocks[n]={name:g.meta.blockName,goal:g.meta.blockGoal,firstWeek:g.firstWeek};
+    m.lastGen={date:today(),block:n,version:HGEN.version,decisions:g.decisions};
+    m.changelog=[...(m.changelog||[]),{date:today(),by:'Algoritmo HERCULES',text:`Bloque ${n} creado: `+g.decisions.map(d=>d.area+': '+d.text).join(' | ')}].slice(-60);
     await save('meta/plan',m);
-    if(S.road&&(S.road.current||1)<2)await save('meta/roadmap',{...clean(S.road),current:2});
-    S.view=null;S.tab='rutina';S.gen=null;render(true);scrollTo(0,0);toast('Bloque 2 creado')}
+    if(S.road&&(S.road.current||1)<n)await save('meta/roadmap',{...clean(S.road),current:n});
+    S.view=null;S.tab='rutina';S.gen=null;render(true);scrollTo(0,0);toast(`Bloque ${n} creado`)}
   catch(e){t.disabled=false;toast('No se pudo crear el bloque')}}
 function vAdapt(){const a=S.adapt;
   let h=`<button class="back" style="display:block" data-act="close">‹ Volver</button><h1 style="font-size:32px;margin:4px 0 8px">Ajustar con Claude</h1>
