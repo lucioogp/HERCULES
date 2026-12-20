@@ -23,8 +23,7 @@ button{cursor:pointer}
 .logo b{color:var(--red)}
 .sub{color:var(--mute);font-size:14px;margin-left:auto;text-align:right}
 main{max-width:760px;margin:0 auto;padding:0 16px}
-.tabs{position:sticky;top:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-block:1px solid var(--line);z-index:5;max-width:760px;margin:0 auto 12px}
-@media(min-width:792px){.tabs{border:1px solid var(--line);border-radius:12px}}
+.tabs{position:sticky;top:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;z-index:5;max-width:728px;margin:0 max(16px,calc((100% - 728px)/2)) 12px}
 .tabs button{border:0;background:none;padding:8px 0;min-height:56px;font-size:13px;color:var(--mute);display:grid;justify-items:center;gap:3px}
 .tabs button[aria-current=true]{color:var(--red2);font-weight:700}
 .tabs svg{width:22px;height:22px}
