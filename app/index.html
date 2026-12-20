@@ -90,6 +90,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .fbo{border:0;background:none;color:var(--mute);font-size:14px;padding:8px 0 0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
 .chip{min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:none;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.psec{margin:22px 0 2px;font-size:17px}.psub{margin:0 0 10px}.chips{flex-wrap:wrap;gap:8px}
 .chip.on.pain{background:var(--red);border-color:var(--red);color:#fff}
 input.txt,select.txt,textarea.txt{width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}
 textarea.txt{min-height:80px;resize:vertical}
@@ -466,7 +467,28 @@ function prForm(){const f=S.prform;
   <div class="row"><button class="btn sm" data-act="prsave">Guardar marca</button><button class="btn ghost sm" data-act="prcancel">Cancelar</button></div></div>`}
 
 /* ---------- perfil ---------- */
+const SK=[['pullup','Dominadas estrictas',['Aún no / con banda','1–3','4–7','8–12','13 o más']],
+ ['kip','Dominadas con impulso',['No','Kipping','Butterfly']],
+ ['c2b','Chest-to-bar',['No','1–5 seguidos','6 o más']],
+ ['t2b','Toes-to-bar',['No (hago knee raises)','Parciales','1–5 seguidos','6–15 seguidos','Más de 15']],
+ ['pushup','Flexiones seguidas',['Menos de 5','5–15','16–30','Más de 30']],
+ ['dip','Fondos (anillas o paralelas)',['No','Con banda','1–5','6 o más']],
+ ['hspu','Handstand push-ups',['No','Solo pino en pared','Con abmat o banda','1–5 estrictos','6 o más / kipping']],
+ ['du','Double-unders',['No (solo comba simple)','Sueltos','Series de 10–30','Series de más de 30']],
+ ['rope','Subida de cuerda',['No','Con técnica de pies','Sin piernas']],
+ ['mubar','Muscle-up en barra',['No','Alguno suelto','Series']],
+ ['muring','Muscle-up en anillas',['No','Alguno suelto','Series']],
+ ['pistol','Pistol squat',['No','Con apoyo o caja','Sí, ambos lados']]];
+const LIFT_R=['Sin probar','Solo barra (20)','20–30','30–40','40–50','50–60','60–70','70–80','80–90','90–100','100–110','110–120','120–130','130–140','140–150','150–170','170–190','Más de 190'];
+const LF=[['back_squat','Back squat'],['front_squat','Front squat'],['deadlift','Peso muerto'],['press','Press estricto'],['bench','Press banca'],['clean','Clean (cargada)'],['snatch','Snatch (arrancada)']];
+const MOTOR=['Me ahogo en WODs de más de 5–8 min','Aguanto 10–15 min a ritmo','Aguanto 20 min o más sin problema'];
+const GOALS=['Ganar fuerza','Perder grasa','Mejorar motor / resistencia','Primera dominada estricta','Kipping y toes-to-bar','Double-unders','Muscle-up','Handstand push-ups','Mejorar halterofilia','Movilidad','Preparar el Open','Salud general'];
+const INJ=['Hombro','Codo','Muñeca','Cuello','Espalda baja','Cadera','Rodilla','Tobillo'];
 const PF=[['name','Nombre','text'],['age','Edad','number'],['weightKg','Peso (kg)','decimal'],['heightCm','Altura (cm)','number']];
+function pg(g,k){const f=g+'.'+k;if(f in S.pform)return S.pform[f];const o=S.profile?.[g];return o&&typeof o==='object'&&!Array.isArray(o)?(o[k]??''):''}
+function pl(g){if(g in S.pform)return S.pform[g];const v=S.profile?.[g];return Array.isArray(v)?v:[]}
+function psel(g,k,label,opts,ph){const v=pg(g,k);return`<label class="f"><span>${esc(label)}</span><select class="txt" data-pf="${g}.${k}"><option value="">${ph||'Elige…'}</option>${opts.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
+function pchips(g,opts,cls){const v=pl(g);return`<div class="row chips">${opts.map(o=>`<button type="button" class="chip${v.includes(o)?' on':''}${cls?' '+cls:''}" data-act="pchip" data-g="${g}" data-v="${esc(o)}" aria-pressed="${v.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
 function pv(k){return k in S.pform?S.pform[k]:(S.profile?.[k]??'')}
 function vPerfil(){
   let h=`<h1 style="font-size:32px;margin:8px 0 12px">Perfil</h1>${lvlFull()}<div class="card"><p class="small mute" style="margin-top:0">Claude usa estos datos para ajustar cargas, volumen y escalados.</p>
@@ -474,9 +496,16 @@ function vPerfil(){
   <label class="f"><span>Experiencia en CrossFit</span><select class="txt" id="p_exp" data-pf="experience"><option value="">Elige…</option>${EXP.map(e=>`<option${e===pv('experience')?' selected':''}>${e}</option>`).join('')}</select></label>
   <div class="grid2"><label class="f"><span>Cargas Rx de referencia</span><select class="txt" id="p_cat" data-pf="rxCategory"><option value="">Elige…</option>${['Masculinas','Femeninas'].map(e=>`<option${e===pv('rxCategory')?' selected':''}>${e}</option>`).join('')}</select></label>
   <label class="f"><span>Sesiones HERCULES por semana</span><select class="txt" id="p_days" data-pf="daysPerWeek">${['2','3','2-3'].map(e=>`<option${e===String(pv('daysPerWeek')||'2-3')?' selected':''}>${e}</option>`).join('')}</select></label></div>
-  <label class="f"><span>Qué gimnásticos dominas ya</span><textarea class="txt" id="p_skills" data-pf="skills" placeholder="p. ej. 5 dominadas estrictas, kipping sí, DU no, HSPU con banda">${esc(pv('skills'))}</textarea></label>
-  <label class="f"><span>Objetivos</span><textarea class="txt" id="p_goals" data-pf="goals" placeholder="p. ej. ganar fuerza, sacar muscle-ups, mejorar motor">${esc(pv('goals'))}</textarea></label>
-  <label class="f"><span>Lesiones o molestias a tener en cuenta</span><textarea class="txt" id="p_inj" data-pf="injuries">${esc(pv('injuries'))}</textarea></label>
+  <h3 class="psec">Gimnásticos</h3><p class="small mute psub">Elige lo que puedes hacer hoy, sin pensarlo mucho.</p>
+  <div class="grid2">${SK.map(([k,l,o])=>psel('skills',k,l,o)).join('')}</div>
+  <h3 class="psec">Cargas</h3><p class="small mute psub">Lo máximo que has movido a 1 repetición, en kg y contando la barra. Si no lo sabes, elige el peso con el que harías 3 repeticiones buenas.</p>
+  <div class="grid2">${LF.map(([k,l])=>psel('lifts',k,l,LIFT_R)).join('')}</div>
+  ${psel('cond','motor','Motor y resistencia',MOTOR)}
+  <h3 class="psec">Objetivos</h3><p class="small mute psub">Marca hasta 3. El primero que marques será la prioridad.</p>
+  ${pchips('goals',GOALS)}
+  <h3 class="psec">Lesiones o molestias</h3><p class="small mute psub">Marca las zonas que te molestan ahora o te han dado guerra.</p>
+  ${pchips('injuries',INJ,'pain')}
+  <label class="f" style="margin-top:10px"><span>Detalle (opcional)</span><input class="txt" data-pf="injuryNote" placeholder="p. ej. rodilla derecha al bajar profundo" value="${esc(pv('injuryNote'))}"></label>
   <button class="btn wide" data-act="psave">Guardar perfil</button></div>`;
   const cl=S.classes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   h+=`<div class="wk"><h2>Clases del box</h2></div>`+classForm();
@@ -597,7 +626,8 @@ document.addEventListener('click',async e=>{
     let v=parseVal(f.val,u);if(v==null){toast('Revisa el valor');return}let label=f.val;
     if(u==='kg'){const r=Math.max(1,Math.round(num(f.reps)||1));label=kgs(v)+' kg × '+r;v=Math.round(e1rm(v,r)*2)/2}
     t.disabled=true;addMark(mid,u,v,label,f.date||today(),'manual '+Date.now()).then(nw=>{S.prform=null;render(true);toast(nw?'¡Nueva marca!':'Marca guardada')}).catch(()=>{t.disabled=false});return}
-  if(a==='psave'){const p={...(S.profile||{}),id:'profile'};for(const [k,v] of Object.entries(S.pform))p[k]=typeof v==='string'?v.slice(0,600):v;
+  if(a==='pchip'){const g=t.dataset.g,v=t.dataset.v;let l=[...pl(g)];if(l.includes(v))l=l.filter(x=>x!==v);else{if(g==='goals'&&l.length>=3){toast('Máximo 3 objetivos');return}l.push(v)}S.pform[g]=l;t.classList.toggle('on',l.includes(v));t.setAttribute('aria-pressed',l.includes(v));return}
+  if(a==='psave'){const p={...(S.profile||{}),id:'profile'};for(const [k,v] of Object.entries(S.pform)){const i=k.indexOf('.');if(i>0){const g=k.slice(0,i);if(!p[g]||typeof p[g]!=='object'||Array.isArray(p[g]))p[g]={};else p[g]={...p[g]};if(v)p[g][k.slice(i+1)]=v;else delete p[g][k.slice(i+1)]}else p[k]=typeof v==='string'?v.slice(0,600):v}
     for(const k of ['age','weightKg','heightCm'])if(p[k]!==''&&p[k]!=null)p[k]=num(p[k]);
     p.updatedAt=Date.now();t.disabled=true;save('meta/profile',p).then(()=>{S.pform={};toast('Perfil guardado');t.disabled=false;render(true)}).catch(()=>{t.disabled=false});return}
   if(a==='export'){const data=JSON.stringify({profile:S.profile,plan:S.meta,sessions:S.sessions,logs:S.logs,prs:S.prs,classes:S.classes},null,1);
