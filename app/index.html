@@ -117,6 +117,14 @@ ul.clean{list-style:none;padding:0;margin:0}
 .rpe button.on{background:var(--red);border-color:var(--red);color:#fff}
 .prop{border:2px solid var(--red);border-radius:12px;padding:16px;margin:12px 0;background:var(--card)}
 .hidden{display:none!important}
+.howb{border:0;background:none;color:var(--red2);font-weight:650;font-size:14px;padding:6px 0;min-height:36px}
+.how{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;align-items:center;margin:4px 0 6px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.how svg{width:100%;aspect-ratio:1;cursor:pointer;display:block}
+.how ul{margin:0 0 8px;padding-left:18px;font-size:14px}
+.how li{margin-bottom:4px}
+.how a{color:var(--red2);font-weight:700;font-size:14px}
+.how .tip{font-size:12px;color:var(--mute);text-align:center;margin-top:2px}
+@media(max-width:440px){.how{grid-template-columns:1fr}.how>div:first-child{max-width:230px;margin:0 auto;width:100%}}
 .lvl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;width:100%;text-align:left}
 .lvl img{width:96px;height:110px;object-fit:contain}
 .lvl h3{font-size:22px}
@@ -142,8 +150,10 @@ ul.clean{list-style:none;padding:0;margin:0}
 </nav>
 <main id="app"><p class="empty">Cargando tu rutina…</p></main>
 <div class="toast" id="toast" role="status"></div>
+<script src="moves.js"></script>
 <script>
 {
+const HM=window.HMOVES||null;
 const MOVES={
   back_squat:{name:'Sentadilla trasera',unit:'kg'},front_squat:{name:'Sentadilla frontal',unit:'kg'},
   deadlift:{name:'Peso muerto',unit:'kg'},strict_press:{name:'Press estricto',unit:'kg'},
@@ -310,7 +320,7 @@ function vRutina(){
   if(cl.length)h+=`<div class="card" style="margin-top:20px"><h3>Historial de ajustes</h3><ul class="clean log small">${cl.slice(0,12).map(c=>`<li><b>${fmtD(c.date)}</b> · ${esc(c.text)}</li>`).join('')}</ul></div>`;
   return h}
 
-function itemLine(it){return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
+function itemLine(it){const mv=HM&&HM.match(it);return`<div class="iname"><b>${esc(it.name)}</b><span>${esc(it.detail||'')}</span></div>${mv?`<button class="howb" data-act="how" data-m="${esc(mv)}" aria-expanded="false">¿Cómo se hace?</button>`:''}${it.pct?`<div class="sug">${esc(suggest(it))}</div>`:it.rpe&&it.track==='sets'?`<div class="sug">Objetivo RPE ${esc(it.rpe)}</div>`:''}`}
 
 function vSession(id){
   const s=S.sessions.find(x=>x.id===id);
@@ -508,13 +518,14 @@ REGLAS DE PROGRAMACIÓN
 - FEEDBACK: un ejercicio sin feedback significa que fue bien → progresa con normalidad. "facil" → sube carga, % o volumen. "duro" → mantén o baja un poco. "molestia" → sustituye el ejercicio o reduce carga y explícalo. "tecnica" → añade trabajo técnico y baja la carga.
 - Las clases del box no cambian la estructura, pero tenlas en cuenta para no acumular demasiada fatiga en los mismos patrones.
 - Cargas de fuerza: usa "pct" (porcentaje del 1RM estimado) cuando haya marca en "marcas"; si no la hay, usa "rpe". Ids de "ref" permitidos: ${Object.keys(MOVES).join(', ')}.
+- En cada ejercicio añade "move" con el id de su animación si encaja con alguno de: ${HM?HM.ids.join(', '):''}.
 MODO: ${a.mode==='next'?`Genera el SIGUIENTE bloque completo de 4 semanas (semanas ${lastWeek+1} a ${lastWeek+4}) con ids nuevos con el prefijo "n${Date.now().toString(36)}-". Puedes incluir re-tests al final.`:'Ajusta SOLO las sesiones de "proximas" (mantén sus ids, week, label y order si las modificas). Puedes devolver solo las que cambien. Si hace falta, puedes eliminar alguna con removeIds.'}
 NOTA DEL ATLETA: ${a.note||'(ninguna)'}
 DATOS (JSON):
 ${JSON.stringify({perfil:S.profile||'sin completar',plan:{bloque:S.meta?.blockName,objetivo:S.meta?.blockGoal,inicio:S.meta?.startDate},marcas:Object.values(S.prs).map(p=>({id:p.id,nombre:p.name,mejor:fmtVal(p.best,p.unit),fecha:p.bestDate,ultimos:(p.history||[]).slice(-4).map(h=>h.label+' '+h.date)})),registros:summarizeLogs(),clasesBox:S.classes.filter(c=>c.date>=ymd(since)).map(c=>({fecha:c.date,tipo:c.type,nota:c.note})),proximas:a.mode==='next'?[]:upcoming})}
 RESPUESTA: devuelve SOLO un objeto JSON con esta forma:
 {"summary":"2-3 frases para el atleta, en español, tuteando","changes":["cambio concreto 1","..."],"coachNote":"nota breve para la pantalla de inicio","blockName":"${a.mode==='next'?'nombre del nuevo bloque':'(igual que el actual)'}","blockGoal":"objetivo del bloque","removeIds":[],
-"sessions":[{"id":"s04","order":4,"week":2,"label":"A","optional":false,"title":"…","focus":"…","blocks":[{"id":"b1","kind":"warmup|strength|skill|wod|accessory|cooldown","title":"…","minutes":10,"format":"…","notes":"…","resultType":"time|rounds|reps|load|none (solo en wod)","benchmark":"id de ref opcional, solo en wod","items":[{"id":"e1","name":"…","detail":"…","track":"sets|value (opcional)","sets":5,"reps":5,"ref":"back_squat","pct":75,"rpe":"7"}]}]}]}`;
+"sessions":[{"id":"s04","order":4,"week":2,"label":"A","optional":false,"title":"…","focus":"…","blocks":[{"id":"b1","kind":"warmup|strength|skill|wod|accessory|cooldown","title":"…","minutes":10,"format":"…","notes":"…","resultType":"time|rounds|reps|load|none (solo en wod)","benchmark":"id de ref opcional, solo en wod","items":[{"id":"e1","name":"…","detail":"…","move":"back_squat","track":"sets|value (opcional)","sets":5,"reps":5,"ref":"back_squat","pct":75,"rpe":"7"}]}]}]}`;
   try{
     const out=await S.sample.json(prompt,{modelTier:'complex'});
     const ss=Array.isArray(out?.sessions)?out.sessions.filter(validSession):[];
@@ -550,6 +561,11 @@ document.addEventListener('click',async e=>{
   if(a==='wexit'){if(S.draft)flush(draftPath(),()=>clean(S.draft)).catch(()=>{});S.view={type:'session',id:S.view.id};S.draft=null;tReset();render(true);return}
   if(a==='skip'||a==='unskip'){const s=S.sessions.find(x=>x.id===id);if(a==='skip')save('logs/'+id,{id,sessionId:id,title:s?.title||'',status:'skipped',date:today()}).catch(()=>{});else del('logs/'+id).catch(()=>{});return}
   if(a==='adapt'){S.view={type:'adapt'};if(t.dataset.mode)S.adapt.mode=t.dataset.mode;render(true);scrollTo(0,0);return}
+  if(a==='how'&&HM){const box=t.closest('.item')||t.parentNode;let pnl=box.querySelector('.how');if(pnl){pnl.remove();t.setAttribute('aria-expanded','false');return}
+    const id=t.dataset.m,m=HM.M[id];if(!m)return;pnl=document.createElement('div');pnl.className='how';
+    pnl.innerHTML=`<div><svg role="img" aria-label="Animación: ${esc(m.name)}" data-act="anim"></svg><div class="tip">Toca para pausar</div></div><div><ul>${m.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><a href="${esc(HM.video(id))}" target="_blank" rel="noopener">Ver vídeo de demostración ›</a></div>`;
+    t.after(pnl);t.setAttribute('aria-expanded','true');const pl=HM.mount(pnl.querySelector('svg'),id);if(!pl.playing)pnl.querySelector('.tip').textContent='Toca para reproducir';return}
+  if(a==='anim'&&HM){const on=HM.toggle(t);const tip=t.parentNode.querySelector('.tip');if(tip)tip.textContent=on?'Toca para pausar':'Toca para reproducir';return}
   if(a==='ask')return ask();
   if(a==='apply')return apply();
   if(a==='discard'){S.adapt.prop=null;render(true);return}
