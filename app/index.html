@@ -288,15 +288,16 @@ function xpInfo(){
   const L=LEVELS[i],N=LEVELS[i+1];
   return{total,L,N,pct:N?Math.round((total-L.min)/(N.min-L.min)*100):100,parts:{sesiones:done.length,semanas:cons/15,marcas:prs}}}
 const stk=n=>`img/nivel${n}.webp`;
-function lvlCard(){const x=xpInfo();
+const SHOW_LEVELS=false; /* niveles y stickers ocultos por ahora: poner true para recuperarlos */
+function lvlCard(){if(!SHOW_LEVELS)return'';const x=xpInfo();
   return`<button class="lvl" data-act="tab" data-tab="perfil" aria-label="Ver tu nivel"><img src="${stk(x.L.n)}" alt="Hércules nivel ${x.L.n}"><span><span class="k">Nivel ${x.L.n} de 5</span><h3>${x.L.name}</h3>
   <span class="xp"><span style="width:${x.pct}%"></span></span><span class="k" style="display:block">${x.N?`${x.total} / ${x.N.min} puntos para ${x.N.name}`:`${x.total} puntos · nivel máximo`}</span></span></button>`}
-function lvlFull(){const x=xpInfo();
+function lvlFull(){if(!SHOW_LEVELS)return'';const x=xpInfo();
   return`<div class="card big"><img src="${stk(x.L.n)}" alt="Hércules nivel ${x.L.n}"><h2 style="text-align:center;margin-top:8px">Nivel ${x.L.n} · ${x.L.name}</h2>
   <div class="xp"><span style="width:${x.pct}%"></span></div><p class="small mute" style="text-align:center;margin:0">${x.N?`${x.total} puntos · te faltan ${x.N.min-x.total} para ${x.N.name}`:`${x.total} puntos · has llegado a lo más alto`}</p>
   <div class="ladder">${LEVELS.map(l=>`<div class="${l.n>x.L.n?'off':''}${l.n===x.L.n?' cur':''}"><img src="${stk(l.n)}" alt=""><br>${l.name}<br>${l.min}</div>`).join('')}</div>
   <p class="small mute">Sumas 10 puntos por sesión completada, 15 por cada semana con 2 o más sesiones y 10 por cada marca personal que mejores. Llevas ${x.parts.sesiones} sesiones, ${x.parts.semanas} semanas constantes y ${x.parts.marcas} marcas mejoradas.</p></div>`}
-function checkLevelUp(){if(!S.loaded.logs||!S.loaded.prs)return;const n=xpInfo().L.n;let prev=null;try{prev=+localStorage.getItem('hercules_lvl')||null;localStorage.setItem('hercules_lvl',n)}catch(e){}
+function checkLevelUp(){if(!SHOW_LEVELS)return;if(!S.loaded.logs||!S.loaded.prs)return;const n=xpInfo().L.n;let prev=null;try{prev=+localStorage.getItem('hercules_lvl')||null;localStorage.setItem('hercules_lvl',n)}catch(e){}
   if(prev&&n>prev)setTimeout(()=>toast('¡Subes a nivel '+n+': '+LEVELS[n-1].name+'!'),700)}
 
 /* ---------- render ---------- */
