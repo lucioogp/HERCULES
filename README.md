@@ -1,16 +1,29 @@
 # HERCULES
 
-Tu entrenador personal de CrossFit para el iPhone: rutina personalizada de 2-3 sesiones por semana (máx. 60 min, para hacer en el box), registro de series y WODs, feedback por ejercicio y marcas personales. Claude lee el progreso y ajusta la rutina.
+Tu entrenador personal de CrossFit para el iPhone: rutina personalizada de 2-3 sesiones por semana (máx. 60 min, para hacer en el box), registro de series y WODs, feedback por ejercicio, marcas personales y temporizador de WODs. Un algoritmo propio lee tu progreso y calcula cada bloque del año.
 
 ## Cómo funciona
 
-- **App**: `app/index.html` es una página única que vive como artefacto de Claude (se abre desde la app de Claude en el iPhone o en Safari y se puede añadir a la pantalla de inicio).
-- **Datos**: se guardan en la base de datos del artefacto (privada, solo la ve el propietario). Colecciones:
-  - `meta/plan` — bloque actual, objetivo, nota del entrenador e historial de ajustes.
+- **Web app** (`app/`): una página que se publica en GitHub Pages, se instala en el iPhone desde Safari (Compartir → Añadir a pantalla de inicio) y se abre a pantalla completa con su icono. Funciona sin conexión.
+- **Datos**: en Supabase, tabla `public.docs` (una fila por documento, protegida por usuario con RLS; ver `supabase/schema.sql`). La app guarda también una copia en el dispositivo y sube los cambios cuando hay conexión.
+  - `meta/plan` — bloque actual, objetivo, nota del entrenador e historial de cambios.
   - `meta/profile` — peso, altura, edad, experiencia, objetivos, lesiones.
-  - `sessions/<id>` — una sesión de la rutina (bloques → ejercicios; `ref` + `pct` calculan la carga sobre el 1RM estimado).
-  - `logs/<sessionId>` — registro de cada sesión: series (kg × reps), resultados de WOD, feedback (`facil`, `duro`, `molestia`, `tecnica`), RPE y notas. Sin feedback = fue bien.
-  - `prs/<movimiento>` — mejor marca e historial (1RM estimado con Epley, tiempos, rondas).
+  - `meta/roadmap` — plan del año: 12 bloques de 4 semanas en 3 fases.
+  - `sessions/<id>` — una sesión (bloques → ejercicios; `ref` + `pct` calculan la carga sobre el 1RM estimado).
+  - `logs/<sessionId>` — registro de cada sesión: series, resultados de WOD, feedback (`facil`, `duro`, `molestia`, `tecnica`), RPE. Sin feedback = fue bien.
+  - `prs/<movimiento>` — mejor marca e historial.
   - `classes/<id>` — clases del box (no cambian la rutina, solo dan contexto).
-- **Ajustes**: desde la app («Ajustar la rutina con Claude») o pidiéndolo en el proyecto de Claude, que edita `sessions/*` directamente.
-- **Rutina inicial**: `plan/bloque-1.json` (Bloque 1 · Base y calibración, desde el 4 de enero de 2027).
+- **Algoritmo** (`app/gen.js` bloques 2–3, `app/gen-year.js` bloques 4–12): determinista; lee series, marcas, tests, RPE, feedback y clases del box del bloque anterior y explica cada decisión en la app.
+- **Rutina inicial**: `plan/bloque-1.json` (Bloque 1 · Base y calibración, desde el 4 de enero de 2027), incluida en `app/seed.js`.
+- **Versión de Claude**: el mismo `index.html` sigue funcionando como artefacto de Claude (usa la base de datos del artefacto). Desde Perfil → Tus datos se descarga una copia que la web app importa.
+
+## Puesta en marcha
+
+1. Supabase → SQL Editor: ejecutar `supabase/schema.sql`.
+2. Supabase → Authentication → Sign In / Providers → Email: desactivar «Confirm email» (opcional) y, después de crear tu cuenta, desactivar «Allow new users to sign up».
+3. `app/config.js`: URL del proyecto y clave publicable (pública por diseño).
+4. GitHub → Settings → Pages → Source: **GitHub Actions**. Cada push a `main` publica `app/` (`.github/workflows/pages.yml`).
+
+## Pruebas
+
+`plan/gen-test.js`, `plan/gen3-test.js` y `plan/year-test.js` simulan los bloques con Node.
