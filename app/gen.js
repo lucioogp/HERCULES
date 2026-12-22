@@ -160,7 +160,7 @@ function duItem(K,w){if(K.du<=1)return{id:'e_du',name:'Double unders',detail:'6�
 function wodBlock(id,title,format,minutes,items,K,scaled,extra){
   const mode=K.wodMode==='scaled';
   return{id,kind:'wod',title:title.replace('{M}',minutes+K.wodMin),minutes:minutes+K.wodMin,format:format.replace('{M}',minutes+K.wodMin),resultType:extra.resultType||'rounds',...(extra.benchmark?{benchmark:extra.benchmark}:{}),
-    notes:(extra.notes?extra.notes+' ':'')+(mode?'Tu versión: escalada · '+scaled:'Tu versión: Rx. Si en la primera ronda no mantienes el ritmo, escala: '+scaled),items}}
+    notes:((extra.notes?extra.notes+' ':'')+(scaled?(mode?'Tu versión: escalada · '+scaled:'Tu versión: Rx. Si en la primera ronda no mantienes el ritmo, escala: '+scaled):'')).trim(),items}}
 function L2(a,b,K){return K.rx?b:a}
 
 function build(D,opts){
@@ -389,5 +389,6 @@ const EXPLAIN={
  3:['<b>Fuerza de mantenimiento:</b> compara tu 1RM antes y después del bloque 2. Si subió un 5% o más, 3 × 3 al 82%. Entre 2,5 y 5%, 4 × 3 al 80%. Si se estancó, 5 × 3 al 80%. Si bajó, 3 × 3 al 75% (fatiga).','<b>Halterofilia:</b> si tu power clean es menos del 60% de tu sentadilla, o marcaste «Técnica», hace complejos ligeros. Si es más del 70%, hace clean pulls al 90–100% y front squat. Si está en medio, power clean pesado. El hang power snatch va 2 veces por semana en EMOM.','<b>Dominadas:</b> el volumen semanal es unas 3 veces tu máximo, en series del 55% del máximo, y sube un 10% cada semana. Kipping solo con 5 estrictas o más, chest-to-bar con 8 y butterfly con 8 estrictas y kipping dominado.','<b>Toes-to-bar, double unders y empuje:</b> el nivel de partida sale de tu perfil y tus tests. HSPU y muscle-up solo si están en tus objetivos, y el muscle-up exige 10 estrictas.','<b>Progresión sesión a sesión:</b> 2 sesiones limpias seguidas (sin feedback; «Fácil» cuenta doble) suben un nivel. «Técnica» o «Muy duro» lo repiten y «Molestia» baja uno.','<b>Motor:</b> los ritmos salen de tu remo de 2.000 m (ritmo por 500 m + 8–10″). Los intervalos progresan de 4 × 4′ a 3 × 7′ y hay un día de trabajo largo a ritmo de conversación.','<b>Semana 4:</b> descarga y tests de dominadas, toes-to-bar, double unders, remo 2.000 m y Cindy.','<b>Igual que en el bloque 2:</b> las reglas de cansancio, frecuencia, clases del box, molestias y WODs escalados.']};
 const BUILDERS={2:build,3:build3};
 const NAMES={2:'Bloque 2 · Fuerza base',3:'Bloque 3 · Gimnásticos y motor'};
-window.HGEN={build,build3,BUILDERS,NAMES,EXPLAIN,LADDERS,resolve,analyze,decide,version:2};
+window.HGEN={build,build3,BUILDERS,NAMES,EXPLAIN,LADDERS,resolve,analyze,decide,version:3,
+  _:{wodBlock,SAFE,r25,kgs,clamp,num,avg,histBest,ladderItem,capFor,PULL_LV,IDX,fmtT,L2,rangeKg,PROFILE_LIFT,PROFILE_PULL,ZONE_LIFTS}};
 })();
