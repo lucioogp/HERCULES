@@ -15,12 +15,24 @@ const PROFILE_LIFT={back_squat:'back_squat',front_squat:'front_squat',deadlift:'
 const PROFILE_PULL={'Aún no / con banda':0,'1–3':2,'4–7':5,'8–12':10,'13 o más':14};
 
 /* Zona de molestia → levantamientos que carga */
-const ZONE_LIFTS={'Rodilla':['back_squat','front_squat'],'Espalda baja':['deadlift','back_squat'],'Hombro':['strict_press','push_press'],'Codo':['strict_press'],'Muñeca':['power_clean','strict_press'],'Cadera':['back_squat','deadlift'],'Tobillo':['back_squat'],'Cuello':[]};
+const ZONE_LIFTS={'Rodilla':['back_squat','front_squat'],'Espalda baja':['deadlift','back_squat','front_squat'],'Hombro':['strict_press','push_press','hang_power_snatch','clean_jerk'],'Codo':['strict_press','push_press','hang_power_snatch','clean_jerk'],'Muñeca':['power_clean','strict_press','front_squat','push_press','hang_power_snatch','clean_jerk'],'Cadera':['back_squat','deadlift','front_squat'],'Tobillo':['back_squat','front_squat'],'Cuello':[]};
 /* Variante si hay molestia: más estable, rango controlado y por RPE */
 const SAFE={back_squat:{name:'Box squat',move:'back_squat',note:'a un cajón a la altura de la rodilla, controlado'},
   deadlift:{name:'Peso muerto rumano',move:'deadlift',note:'rango corto, espalda neutra'},
   strict_press:{name:'Press de hombro con mancuernas',move:'strict_press',note:'sentado, rango sin dolor'},
-  power_clean:{name:'Hang power clean',move:'hang_power_clean',note:'desde encima de la rodilla, ligero'}};
+  power_clean:{name:'Hang power clean',move:'hang_power_clean',note:'desde encima de la rodilla, ligero'},
+  front_squat:{name:'Sentadilla goblet a cajón',move:'goblet_squat',note:'cajón a la altura de la rodilla, controlado'},
+  push_press:{name:'Push press con mancuernas',move:'push_press',note:'agarre neutro, rango sin dolor'},
+  hang_power_snatch:{name:'Kettlebell swings rusos',move:'kb_swing_ru',note:'ligero, hasta el pecho, espalda neutra'},
+  clean_jerk:{name:'Hang power clean',move:'hang_power_clean',note:'ligero, sin jerk'}};
+const MAIN_LIFTS=['back_squat','strict_press','deadlift','power_clean'],AUX_LIFTS=['front_squat','push_press','hang_power_snatch','clean_jerk'];
+const newLift=()=>({exp:0,presc:0,doneReps:0,top:0,pct:0,facil:0,duro:0,molestia:0,tecnica:0,missed:0});
+/* Suma a L lo registrado en un ejercicio. En una variante (it.base) «Fácil» no cuenta: no dice nada de la carga del original */
+function addLift(L,it,x){const fb=x.fb||[];L.exp++;const sets=(x.sets||[]).filter(q=>num(q.kg)&&num(q.reps));const want=(it.sets||sets.length)*(it.reps||0);
+  const got=sets.reduce((a,q)=>a+num(q.reps),0);L.presc+=want;L.doneReps+=Math.min(got,want||got);
+  if(want&&got<want*0.9)L.missed++;
+  if(it.ref){for(const q of sets)L.top=Math.max(L.top,num(q.kg));L.pct=Math.max(L.pct,it.pct||0)}
+  for(const k of fb)if(k in L&&!(it.base&&k==='facil'))L[k]++}
 
 /* ---------------- 1. ANÁLISIS ---------------- */
 function analyze(D){
@@ -45,13 +57,17 @@ function analyze(D){
         const key=it.ref||it.move||it.name;
         if(fb.length){const o=A.fbItems[key]=A.fbItems[key]||{name:it.name,facil:0,duro:0,molestia:0,tecnica:0};for(const k of fb)if(k in o)o[k]++}
         for(const z of x.zones||[])A.pain[z]=(A.pain[z]||0)+1;
-        if(it.ref&&it.track==='sets'){const L=A.lifts[it.ref]=A.lifts[it.ref]||{exp:0,presc:0,doneReps:0,top:0,facil:0,duro:0,molestia:0,tecnica:0,missed:0};
-          L.exp++;const sets=(x.sets||[]).filter(q=>num(q.kg)&&num(q.reps));const want=(it.sets||sets.length)*(it.reps||0);
-          const got=sets.reduce((a,q)=>a+num(q.reps),0);L.presc+=want;L.doneReps+=Math.min(got,want||got);
-          if(want&&got<want*0.9)L.missed++;for(const q of sets)L.top=Math.max(L.top,num(q.kg));
-          for(const k of fb)if(k in L)L[k]++}}
+        const lift=it.ref||it.base;
+        if(lift&&it.track==='sets')addLift(A.lifts[lift]=A.lifts[lift]||newLift(),it,x)}
       if(b.kind==='wod'){const w=(l.wods||{})[b.id];if(w&&(w.result||w.scaled||(w.tags||[]).length)){A.wods.n++;if(w.scaled)A.wods.scaled++;
         const tg=w.tags||[];if(tg.includes('sobra'))A.wods.easy++;if(tg.includes('cap'))A.wods.capped++}}}}
+  /* levantamientos que no salen en todos los bloques: el feedback del último bloque que los entrenó */
+  A.auxLifts={};const blk=s=>Math.ceil((s.week||1)/4);
+  for(const ref of AUX_LIFTS){let last=0,L=null;
+    for(const s of ses){if(st(s.id)!=='done')continue;for(const b of s.blocks||[])for(const it of b.items||[]){
+      if((it.ref||it.base)!==ref||it.track!=='sets')continue;const x=(logs[s.id].items||{})[it.id];if(!x)continue;
+      const n=blk(s);if(n<last)continue;if(n>last){last=n;L=newLift()}addLift(L,it,x)}}
+    if(L)A.auxLifts[ref]=L}
   /* benchmarks: primera vs última */
   for(const [id,p] of Object.entries(prs)){const h=(p.history||[]).filter(x=>!x.scaled);if(h.length)A.bench[id]={first:h[0].value,last:h[h.length-1].value,best:p.best,unit:p.unit,n:h.length}}
   A.rpeAvg=avg(A.rpe);A.rpeLateAvg=avg(A.rpeLate);
@@ -86,21 +102,23 @@ function decide(A){
 
   /* 2.3 cada levantamiento */
   const lifts={};
-  for(const ref of ['back_squat','strict_press','deadlift','power_clean']){
-    const L=A.lifts[ref]||{exp:0,facil:0,duro:0,molestia:0,tecnica:0,missed:0,top:0};
+  for(const ref of [...MAIN_LIFTS,...AUX_LIFTS]){const aux=AUX_LIFTS.includes(ref);
+    const L=(aux?A.auxLifts[ref]:A.lifts[ref])||newLift();
     const p=A.prs[ref];let e1=p&&p.best&&(p.unit||'kg')==='kg'?p.best:null,src=e1?'tus series registradas':null;
     if(!e1){const pr=rangeKg((prof.lifts||{})[PROFILE_LIFT[ref]]);if(pr){e1=pr;src='el rango que pusiste en el perfil'}}
     let score=L.facil-L.duro-2*L.molestia-L.missed;
     let adj=score>=2?5:score===1?2.5:score===-1?-5:score<=-2?-10:0;
     const zones=Object.keys(A.pain).filter(z=>(ZONE_LIFTS[z]||[]).includes(ref));
-    const pain=L.molestia>0||zones.length>0;
+    /* la variante solo se mantiene si la molestia es del bloque anterior; una más antigua solo baja la carga */
+    const pain=(A.lifts[ref]?A.lifts[ref].molestia:0)>0||zones.length>0;
     const care=A.profInj.filter(z=>(ZONE_LIFTS[z]||[]).includes(ref));
     const clipped=care.length&&adj>0;if(clipped)adj=0;
     const tech=L.tecnica>=1;
     if(tech&&adj>0)adj=0;
     const parts=[];
     if(L.facil)parts.push(`${L.facil}× fácil`);if(L.duro)parts.push(`${L.duro}× muy duro`);if(L.missed)parts.push(`${L.missed}× sin completar las reps`);if(L.molestia)parts.push(`${L.molestia}× molestia`);if(L.tecnica)parts.push(`${L.tecnica}× técnica`);
-    lifts[ref]={e1,src,adj,pain,zones,tech,score,care};
+    lifts[ref]={e1,src,adj,pain,zones,tech,score,care,exp:L.exp,missed:L.missed,duro:L.duro,facil:L.facil,top:L.top,pct:L.pct};
+    if(aux)continue; /* su motivo se explica en los bloques que los usan */
     const nm={back_squat:'Sentadilla trasera',strict_press:'Press estricto',deadlift:'Peso muerto',power_clean:'Power clean'}[ref];
     let t=e1?`1RM estimado ${kgs(e1)} kg (de ${src}).`:'Sin datos de carga: irá por RPE.';
     t+=parts.length?` Feedback: ${parts.join(', ')}.`:L.exp?' Sin feedback: fue bien.':'';
@@ -139,15 +157,15 @@ const WAVE=[{s:5,r:5,p:72},{s:5,r:4,p:78},{s:5,r:3,p:84},{s:3,r:3,p:65}];  /* % 
 const PC=[{s:6,r:3,p:62},{s:6,r:2,p:70},{s:5,r:2,p:76},{s:4,r:2,p:60}];
 function strengthItem(ref,w,K,week){const L=K.lifts[ref];const W=(ref==='power_clean'?PC:WAVE)[w];
   const sets=clamp(W.s+(w<3?K.vol:0),2,7);
-  if(L.pain){const v=SAFE[ref];return{id:'e_'+ref,name:v.name,move:v.move,detail:`${sets} × ${W.r+3} a RPE ${w<3?'6-7':'6'} · ${v.note}`,track:'sets',sets,reps:W.r+3,rpe:w<3?'6-7':'6'}}
+  if(L.pain){const v=SAFE[ref];return{id:'e_'+ref,base:ref,name:v.name,move:v.move,detail:`${sets} × ${W.r+3} a RPE ${w<3?'6-7':'6'} · ${v.note}`,track:'sets',sets,reps:W.r+3,rpe:w<3?'6-7':'6'}}
   const pct=Math.round(clamp(W.p+(w<3?K.lifts[ref].adj:0),50,92));
   const kg=L.e1?r25(L.e1*pct/100):null;
   return{id:'e_'+ref,name:{back_squat:'Sentadilla trasera',strict_press:'Press estricto',deadlift:'Peso muerto',power_clean:'Power clean'}[ref],
     detail:`${sets} × ${W.r} al ${kgs(pct)}%`+(kg?` · ≈ ${kgs(Math.max(20,kg))} kg`:''),track:'sets',sets,reps:W.r,ref,pct,rpe:String(w===3?6:w===2?8:7)}}
-function techItem(ref){return{back_squat:{id:'e_t',name:'Sentadilla con pausa',move:'back_squat',detail:'3 × 3 · 2″ abajo, barra vacía o ligera'},
-  deadlift:{id:'e_t',name:'Peso muerto con barra vacía',detail:'2 × 5 · tempo 3″ al bajar'},
-  strict_press:{id:'e_t',name:'Pass-through con PVC',detail:'2 × 10'},
-  power_clean:{id:'e_t',name:'Hang muscle clean',detail:'3 × 3 · barra vacía'}}[ref]}
+function techItem(ref){return{back_squat:{id:'e_t_back_squat',name:'Sentadilla con pausa',move:'back_squat',detail:'3 × 3 · 2″ abajo, barra vacía o ligera'},
+  deadlift:{id:'e_t_deadlift',name:'Peso muerto con barra vacía',detail:'2 × 5 · tempo 3″ al bajar'},
+  strict_press:{id:'e_t_strict_press',name:'Pass-through con PVC',detail:'2 × 10'},
+  power_clean:{id:'e_t_power_clean',name:'Hang muscle clean',detail:'3 × 3 · barra vacía'}}[ref]}
 function pullItems(K,w){const m=K.pull;
   if(w===3)return[{id:'e_pt',name:'Dominadas estrictas máx.',detail:'1 serie · re-test',track:'value',ref:'max_strict_pullups'}];
   if(m==null||m<1)return[{id:'e_p1',name:'Dominadas negativas',move:'strict_pullup',detail:`${[4,4,5][w]} × ${[3,4,4][w]} · baja en 5″`},{id:'e_p2',name:'Ring rows',detail:`3 × ${[8,10,12][w]}`}];
@@ -277,16 +295,20 @@ function build3(D){
   const M={};const NM={back_squat:'Sentadilla trasera',strict_press:'Press estricto',deadlift:'Peso muerto'};
   for(const ref of ['back_squat','strict_press','deadlift']){const p=prs[ref];const now=p&&p.best,before=histBest(p,prevStart);
     const L=K.lifts[ref]||{};const g=now&&before?(now-before)/before*100:null;
+    /* Las series del bloque 2 (hasta 3 × 84%) no superan el 1RM aunque salgan perfectas: cumplirlas no es estancarse */
+    const met=L.exp>0&&!L.missed&&!L.duro&&L.pct>0&&L.top>=now*L.pct/100-2.5;
     let plan,txt;
     if(L.pain){plan={s:3,r:5,pct:null};txt=`Molestia en el bloque anterior: ${SAFE[ref].name.toLowerCase()} 3 × 5 por RPE.`}
     else if(g==null){plan={s:3,r:3,pct:80};txt=now?`1RM ${kgs(now)} kg. Sin dato previo para comparar: 3 × 3 al 80%.`:'Sin carga registrada: 3 × 3 a RPE 8.'}
     else if(g>=5){plan={s:3,r:3,pct:82};txt=`Subió un ${kgs(Math.round(g*10)/10)}% (de ${kgs(before)} a ${kgs(now)} kg): mantener con 3 × 3 al 82%.`}
     else if(g>=2.5){plan={s:4,r:3,pct:80};txt=`Subió un ${kgs(Math.round(g*10)/10)}%: 4 × 3 al 80%.`}
+    else if(g>=0&&met&&L.facil>=2){plan={s:3,r:3,pct:82};txt=`Completaste todo lo pautado y te resultó fácil: 3 × 3 al 82%.`}
+    else if(g>=0&&met){plan={s:4,r:3,pct:80};txt=`Completaste todo lo pautado (hasta ${kgs(L.top)} kg): vas bien, 4 × 3 al 80%.`}
     else if(g>=0){plan={s:5,r:3,pct:80};txt=`Estancado (${kgs(Math.round(g*10)/10)}%): algo más de volumen, 5 × 3 al 80%.`}
     else{plan={s:3,r:3,pct:75};txt=`Bajó un ${kgs(Math.abs(Math.round(g*10)/10))}%: probablemente fatiga, 3 × 3 al 75% y vigilo el RPE.`}
     if(plan.pct!=null&&K.vol<0)plan.s=Math.max(2,plan.s-1);
     M[ref]={...plan,e1:now,pain:L.pain};why(NM[ref],txt)}
-  const strM=(ref,w)=>{const P=M[ref];if(P.pain){const v=SAFE[ref];return{id:'e_'+ref,name:v.name,move:v.move,detail:`3 × 5 a RPE 7 · ${v.note}`,track:'sets',sets:3,reps:5,rpe:'7'}}
+  const strM=(ref,w)=>{const P=M[ref];if(P.pain){const v=SAFE[ref];return{id:'e_'+ref,base:ref,name:v.name,move:v.move,detail:`3 × 5 a RPE 7 · ${v.note}`,track:'sets',sets:3,reps:5,rpe:'7'}}
     const dl=w===3,pct=dl?70:P.pct,sets=dl?2:P.s;
     return{id:'e_'+ref,name:NM[ref],detail:pct?`${sets} × ${P.r} al ${pct}%`+(P.e1?` · ≈ ${kgs(Math.max(20,r25(P.e1*pct/100)))} kg`:''):`${sets} × ${P.r} a RPE 8`,track:'sets',sets,reps:P.r,ref,...(pct?{pct}:{}),rpe:dl?'6':'8'}};
   /* 2. Halterofilia: técnica vs fuerza */
@@ -386,7 +408,7 @@ function build3(D){
 
 const EXPLAIN={
  2:['<b>Cargas:</b> parte de tu 1RM estimado en cada básico (de tus series; si no hay, del perfil) y usa ondas de 5, 4 y 3 repeticiones al 72, 78 y 84%, con una semana 4 de descarga al 65%.','<b>Ajuste por levantamiento:</b> +1 por cada «Fácil», −1 por cada «Muy duro» o serie sin completar y −2 por cada «Molestia». Con +2 o más sube 5 puntos, con +1 sube 2,5, con −1 baja 5 y con −2 o menos baja 10.','<b>Molestias:</b> cambia el ejercicio por una variante más segura que va por RPE.','<b>Técnica:</b> no sube la carga y añade un ejercicio de técnica en el calentamiento.','<b>Volumen:</b> con RPE medio de 8,5 o más, o con cansancio marcado 3 veces, quita una serie. Con RPE de 6,5 o menos, o con «Me sentí fuerte» 3 veces, añade una.','<b>Frecuencia:</b> con menos del 70% de las sesiones obligatorias, o con 3 clases del box o más por semana, deja 2 sesiones. Si haces casi todas las C, la C pasa a ser fija.','<b>WODs:</b> si escalaste la mitad o más, te marca la versión escalada. «Me sobró» 2 veces los alarga y «No terminé» 2 veces los acorta.'],
- 3:['<b>Fuerza de mantenimiento:</b> compara tu 1RM antes y después del bloque 2. Si subió un 5% o más, 3 × 3 al 82%. Entre 2,5 y 5%, 4 × 3 al 80%. Si se estancó, 5 × 3 al 80%. Si bajó, 3 × 3 al 75% (fatiga).','<b>Halterofilia:</b> si tu power clean es menos del 60% de tu sentadilla, o marcaste «Técnica», hace complejos ligeros. Si es más del 70%, hace clean pulls al 90–100% y front squat. Si está en medio, power clean pesado. El hang power snatch va 2 veces por semana en EMOM.','<b>Dominadas:</b> el volumen semanal es unas 3 veces tu máximo, en series del 55% del máximo, y sube un 10% cada semana. Kipping solo con 5 estrictas o más, chest-to-bar con 8 y butterfly con 8 estrictas y kipping dominado.','<b>Toes-to-bar, double unders y empuje:</b> el nivel de partida sale de tu perfil y tus tests. HSPU y muscle-up solo si están en tus objetivos, y el muscle-up exige 10 estrictas.','<b>Progresión sesión a sesión:</b> 2 sesiones limpias seguidas (sin feedback; «Fácil» cuenta doble) suben un nivel. «Técnica» o «Muy duro» lo repiten y «Molestia» baja uno.','<b>Motor:</b> los ritmos salen de tu remo de 2.000 m (ritmo por 500 m + 8–10″). Los intervalos progresan de 4 × 4′ a 3 × 7′ y hay un día de trabajo largo a ritmo de conversación.','<b>Semana 4:</b> descarga y tests de dominadas, toes-to-bar, double unders, remo 2.000 m y Cindy.','<b>Igual que en el bloque 2:</b> las reglas de cansancio, frecuencia, clases del box, molestias y WODs escalados.']};
+ 3:['<b>Fuerza de mantenimiento:</b> compara tu 1RM antes y después del bloque 2. Si subió un 5% o más, 3 × 3 al 82%. Entre 2,5 y 5%, 4 × 3 al 80%. Si no subió pero completaste las series con su peso y sin «Muy duro», 4 × 3 al 80% (o 3 × 3 al 82% si marcaste «Fácil» 2 veces). Si no, cuenta como estancado: 5 × 3 al 80%. Si bajó, 3 × 3 al 75% (fatiga).','<b>Halterofilia:</b> si tu power clean es menos del 60% de tu sentadilla, o marcaste «Técnica», hace complejos ligeros. Si es más del 70%, hace clean pulls al 90–100% y front squat. Si está en medio, power clean pesado. El hang power snatch va 2 veces por semana en EMOM.','<b>Dominadas:</b> el volumen semanal es unas 3 veces tu máximo, en series del 55% del máximo, y sube un 10% cada semana. Kipping solo con 5 estrictas o más, chest-to-bar con 8 y butterfly con 8 estrictas y kipping dominado.','<b>Toes-to-bar, double unders y empuje:</b> el nivel de partida sale de tu perfil y tus tests. HSPU y muscle-up solo si están en tus objetivos, y el muscle-up exige 10 estrictas.','<b>Progresión sesión a sesión:</b> 2 sesiones limpias seguidas (sin feedback; «Fácil» cuenta doble) suben un nivel. «Técnica» o «Muy duro» lo repiten y «Molestia» baja uno.','<b>Motor:</b> los ritmos salen de tu remo de 2.000 m (ritmo por 500 m + 8–10″). Los intervalos progresan de 4 × 4′ a 3 × 7′ y hay un día de trabajo largo a ritmo de conversación.','<b>Semana 4:</b> descarga y tests de dominadas, toes-to-bar, double unders, remo 2.000 m y Cindy.','<b>Igual que en el bloque 2:</b> las reglas de cansancio, frecuencia, clases del box, molestias y WODs escalados.']};
 const BUILDERS={2:build,3:build3};
 const NAMES={2:'Bloque 2 · Fuerza base',3:'Bloque 3 · Gimnásticos y motor'};
 window.HGEN={build,build3,BUILDERS,NAMES,EXPLAIN,LADDERS,resolve,analyze,decide,version:3,
