@@ -26,4 +26,4 @@ Tu entrenador personal de CrossFit para el iPhone: rutina personalizada de 2-3 s
 
 ## Pruebas
 
-`plan/gen-test.js`, `plan/gen3-test.js` y `plan/year-test.js` simulan los bloques con Node.
+`plan/gen-test.js`, `plan/gen3-test.js` y `plan/year-test.js` simulan los bloques con Node. `plan/feedback-test.js` comprueba cómo reaccionan a las molestias, el feedback y las series completadas.

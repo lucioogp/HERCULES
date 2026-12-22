@@ -41,7 +41,7 @@ function ctx(D,n,opts){
     trAdj[ref]=L&&L.tech?Math.min(0,a):a;why(NM[ref],t)}};
   /* levantamiento con % del 1RM */
   const lift=(ref,sets,reps,pct,o)=>{o=o||{};const L=K.lifts[ref];
-    if(L&&L.pain&&SAFE[ref]){const v=SAFE[ref];return{id:o.id||'e_'+ref,name:v.name,move:v.move,detail:`${sets} × ${Math.max(reps,5)} a RPE 6-7 · ${v.note}`,track:'sets',sets,reps:Math.max(reps,5),rpe:'6-7'}}
+    if(L&&L.pain&&SAFE[ref]){const v=SAFE[ref],s=Math.min(sets,5);return{id:o.id||'e_'+ref,base:ref,name:v.name,move:v.move,detail:`${s} × ${Math.max(reps,5)} a RPE 6-7 · ${v.note}`,track:'sets',sets:s,reps:Math.max(reps,5),rpe:'6-7'}}
     const adj=o.deload?0:((L&&!L.tech?L.adj:Math.min(0,L?L.adj:0))+(trAdj[ref]||0));
     const p=clamp(Math.round((pct+adj)*2)/2,50,97),s=clamp(sets+(o.deload||o.fixed?0:K.vol),1,8);const e=e1(ref);const kg=e?Math.max(20,r25(e*p/100)):null;
     return{id:o.id||'e_'+ref,name:o.name||NM[ref],...(MV[ref]?{move:MV[ref]}:{}),detail:`${s} × ${reps} al ${kgs(p)}%`+(kg?` · ≈ ${kgs(kg)} kg`:'')+(o.note?' · '+o.note:''),track:'sets',sets:s,reps,ref,pct:p,rpe:o.rpe||(p>=88?'8-9':p>=80?'8':'7')}};
@@ -77,7 +77,10 @@ function ctx(D,n,opts){
   const mk=(w,L,title,focus,blocks,opt)=>({id:`b${n}${base}-w${w+1}${L.toLowerCase()}`,block:n,order:++order,week:W0+w,label:L,optional:!!opt,title,focus,blocks});
   const W=(id,title,format,min,items,scaled,extra)=>wodBlock(id,title,format,min,items,K,scaled,extra||{});
   const L2_=(a,b)=>L2(a,b,K);
-  const fit=out=>{for(const s of out){const t=s.blocks.reduce((a,b)=>a+(+b.minutes||0),0);const wod=s.blocks.find(b=>b.kind==='wod');if(t>55&&wod)wod.minutes=Math.max(6,wod.minutes-(t-55))}return out};
+  const fit=out=>{for(const s of out){
+    /* con una variante por molestia no hay EMOM ni test: el formato es el de la variante */
+    for(const b of s.blocks)if(b.format&&b.items[0]&&b.items[0].base){b.format=fmt(b.items[0]);b.notes='';if(/test|single/i.test(b.title))b.title='Fuerza adaptada'}
+    const t=s.blocks.reduce((a,b)=>a+(+b.minutes||0),0);const wod=s.blocks.find(b=>b.kind==='wod');if(t>55&&wod)wod.minutes=Math.max(6,wod.minutes-(t-55))}return out};
   return{A,K,prof,prs,sk,goals,R,why,W0,e1,trend,useTrend,lift,test,lad,LV,pmax,gymWhy,pullS,t2bS,duS,pace,split,two,optC,mk,W,L2:L2_,fit,n}}
 
 /* ---------- piezas de sesión ---------- */
@@ -162,14 +165,14 @@ function build6(D){const C=ctx(D,6);const {lift,lad,W,mk,why,pullS,t2bS,duS,two,
   let mode=ratio==null?'tech':ratio<0.6?'tech':ratio>0.7?'strength':'balanced';if(pcL.tech)mode='tech';
   const off=mode==='tech'?-5:mode==='strength'?0:-2.5;
   why('Halterofilia',(ratio==null?'Sin datos de clean y sentadilla: ':`Tu power clean es el ${Math.round(ratio*100)}% de tu sentadilla. `)+(mode==='tech'?'Prioridad técnica: porcentajes 5 puntos más bajos y más complejos.':mode==='strength'?'Buena eficiencia: te limita la fuerza, así que añado tirones pesados y front squat.':'Equilibrado: porcentajes estándar.'));
-  C.useTrend(['front_squat','push_press']);C.gymWhy(['t2b','du']);
+  C.useTrend(['hang_power_snatch','clean_jerk','front_squat','push_press']);C.gymWhy(['t2b','du']);
   why('Volumen','Más volumen de snatch y clean & jerk a cargas medias (65–80%), 2 sesiones por semana con barra. Semana 4: single pesado de cada uno y Grace.');
   const out=[];
   for(let w=0;w<4;w++){const dl=w===3;
     const hs=dl?C.test('hang_power_snatch',1,{name:'Hang power snatch'}):lift('hang_power_snatch',[8,8,10][w],2,[65,70,75][w]+off,{fixed:true,name:'Hang power snatch',note:'EMOM, 1 serie por minuto'});
     const fs=dl?lift('front_squat',3,3,65,{deload:true}):lift('front_squat',4,3,[75,78,81][w]);
     out.push(mk(w,'A',dl?'Test: snatch pesado':'Snatch y sentadilla frontal',dl?'Test · halterofilia':'Halterofilia · pierna',[wu('snatch',8,false),
-      sk_('b2',dl?'Single pesado':'Snatch',dl?16:14,[hs,...(dl?[]:[{id:'e_ohs',name:'Overhead squat',move:'ohs',detail:'3 × 3 · ligero, pausa de 2″ abajo'}])],{format:dl?'Subir hasta un single técnico':'EMOM',notes:dl?'Solo cuenta si la técnica es buena: para cuando se rompa.':''}),
+      sk_('b2',dl?'Single pesado':'Snatch',dl?16:14,[hs,...(dl||hs.base?[]:[{id:'e_ohs',name:'Overhead squat',move:'ohs',detail:'3 × 3 · ligero, pausa de 2″ abajo'}])],{format:dl?'Subir hasta un single técnico':'EMOM',notes:dl?'Solo cuenta si la técnica es buena: para cuando se rompa.':''}),
       st('b3','Fuerza',dl?8:11,[fs],{format:fmt(fs)}),
       W('b4',dl?'Motor suave':'AMRAP {M}′',dl?'{M}′ a ritmo cómodo':'AMRAP {M}′',dl?10:[8,9,10][w],dl?[{id:'w1',name:'Remo',detail:'250 m'},{id:'w2',name:'Sentadillas al aire',detail:'15'}]:[{id:'w1',name:'Hang power snatch',detail:C.L2('5 · 40/25 kg','5 · 25/15 kg')},{id:'w2',name:'Burpees',detail:'6'},{id:'w3',name:'Toes-to-bar',detail:'6 · '+t2bS}],'barra de 20/15 kg',{resultType:dl?'none':'rounds'}),cd('Hombros y muñecas')]));
     const cj=dl?C.test('clean_jerk',1,{name:'Clean & jerk'}):lift('clean_jerk',[5,6,5][w],2,[70,74,78][w]+off,{fixed:true,name:'Clean & jerk',note:'power clean + push jerk'});
@@ -244,7 +247,7 @@ function build8(D){const C=ctx(D,8,{two:true});const {lift,lad,W,mk,why,pullS,t2
 /* ================= BLOQUE 9 · FUERZA MÁXIMA ================= */
 const W9=[{s:5,r:3,p:82},{s:4,r:2,p:87},{s:3,r:1,p:92}];
 function build9(D){const C=ctx(D,9);const {lift,test,lad,W,mk,why,pullS,t2bS,duS,two,optC}=C;
-  C.useTrend(['back_squat','strict_press','deadlift']);C.gymWhy(['pull','t2b','du']);
+  C.useTrend(['back_squat','strict_press','deadlift','push_press']);C.gymWhy(['pull','t2b','du']);
   why('Intensidad','Pico de fuerza: 5×3 al 82%, 4×2 al 87% y 3 singles al 92% con una serie de vuelta al 80%. La semana 4 busca nuevos 1RM.');
   const out=[];
   for(let w=0;w<4;w++){const t=w===3,Q=W9[Math.min(w,2)];
@@ -267,7 +270,7 @@ function build9(D){const C=ctx(D,9);const {lift,test,lad,W,mk,why,pullS,t2bS,duS
 
 /* ================= BLOQUE 10 · POTENCIA Y HALTEROFILIA PESADA ================= */
 function build10(D){const C=ctx(D,10);const {lift,test,lad,W,mk,why,pullS,t2bS,duS,two,optC}=C;
-  C.useTrend(['power_clean','hang_power_snatch','front_squat','push_press']);C.gymWhy(['t2b','du','pull']);
+  C.useTrend(['power_clean','hang_power_snatch','front_squat','push_press',...(C.K.lifts.clean_jerk.pain?['clean_jerk']:[])]);C.gymWhy(['t2b','du','pull']);
   why('Intensidad','Cargas altas en power clean (78 → 84 → 88%) y hang power snatch (75 → 80 → 85%), con singles en las semanas 2 y 3. Semana 4: 1RM de power clean, hang power snatch y clean & jerk.');
   const out=[];
   for(let w=0;w<4;w++){const t=w===3;
@@ -341,11 +344,11 @@ const TREND='<b>Cargas:</b> parten de tu 1RM estimado (tus marcas; si no hay, tu
 const EXPLAIN={
  4:[TREND,'<b>Semanas 1–3:</b> sentadilla 4×4 (75 → 81%), power clean 5×2, press 4×4 y peso muerto 3×4, con WODs de 12–13′ y un día de intervalos.',LADDER,'<b>Semana 4:</b> repite exactamente los tests del bloque 1 (3RM de los básicos, dominadas, Calibración, Fran y remo 2.000 m). La sesión C de tests aparece aunque entrenes 2 días, como opcional.',COMMON],
  5:[TREND,'<b>Ondas:</b> 4×4 al 80%, 5×3 al 84% y 4×2 al 88% en sentadilla, press y peso muerto; power clean de 74 a 82% a 2 repeticiones. Semana 4 de descarga al 70% con Cindy.','<b>WODs cortos (8–10′)</b> para llegar fresco a las series pesadas, y un día aeróbico suave.',LADDER,COMMON],
- 6:['<b>Modo de halterofilia:</b> según tu power clean frente a tu sentadilla. Menos del 60% o «Técnica» marcada: porcentajes 5 puntos más bajos. Más del 70%: añade clean pulls al 90–100%.','<b>Volumen:</b> hang power snatch en EMOM (8–10 × 2 al 65–75%) y clean & jerk 5–6 × 2 al 70–78%, con front squat y push press de apoyo.','<b>Semana 4:</b> sube a un single técnico de snatch y de clean & jerk, y hace Grace.',LADDER,COMMON],
+ 6:['<b>Modo de halterofilia:</b> según tu power clean frente a tu sentadilla. Menos del 60% o «Técnica» marcada: porcentajes 5 puntos más bajos. Más del 70%: añade clean pulls al 90–100%.','<b>Volumen:</b> hang power snatch en EMOM (8–10 × 2 al 65–75%) y clean & jerk 5–6 × 2 al 70–78%, con front squat y push press de apoyo.','<b>Feedback:</b> snatch, clean & jerk, front squat y push press ajustan su carga con lo que marcaste en el último bloque que los entrenó, y cambian a una variante si hubo molestia en el bloque anterior.','<b>Semana 4:</b> sube a un single técnico de snatch y de clean & jerk, y hace Grace.',LADDER,COMMON],
  7:['<b>Prioridades:</b> salen de tus objetivos del perfil (muscle-up, HSPU, dominadas, toes-to-bar, double unders). El principal se trabaja 2 veces por semana; el muscle-up exige 10 estrictas y, si no llegas, prioriza dominadas.',LADDER,'<b>Fuerza:</b> mantenimiento con 3 × 3 al 80%.','<b>Semana 4:</b> tests de dominadas, toes-to-bar, double unders y Cindy.',COMMON],
  8:['<b>Siempre 2 sesiones:</b> compatibles con vacaciones; incluye una alternativa sin box.','<b>Fuerza de mantenimiento:</b> sentadilla y press 3 × 3 (75 → 80%) y power clean 4 × 2.','<b>Motor:</b> METCONs de 18–22′ e intervalos de bici o remo. Semana 4: Helen.',LADDER,COMMON],
  9:[TREND,'<b>Pico de fuerza:</b> 5×3 al 82%, 4×2 al 87% y 3 singles al 92% + 1 × 3 al 80%. WODs de 6–8′.','<b>Semana 4:</b> nuevos 1RM de sentadilla, press y peso muerto y test de dominadas.',LADDER,COMMON],
- 10:[TREND,'<b>Halterofilia pesada:</b> power clean 5×2 al 78%, 6 singles al 84% y 5 al 88%; hang power snatch al 75 → 85%; front squat y push press de apoyo; box jumps y swings pesados para potencia.','<b>Semana 4:</b> 1RM de power clean, hang power snatch y clean & jerk.',LADDER,COMMON],
+ 10:[TREND,'<b>Halterofilia pesada:</b> power clean 5×2 al 78%, 6 singles al 84% y 5 al 88%; hang power snatch al 75 → 85%; front squat y push press de apoyo; box jumps y swings pesados para potencia.','<b>Feedback:</b> snatch, front squat y push press ajustan su carga con lo que marcaste en el último bloque que los entrenó, y cambian a una variante si hubo molestia en el bloque anterior.','<b>Semana 4:</b> 1RM de power clean, hang power snatch y clean & jerk.',LADDER,COMMON],
  11:['<b>METCONs:</b> crecen de 16 a 30′ en 3 semanas (AMRAP, chipper, intervalos largos). Los ritmos salen de tu remo de 2.000 m y la escala de tus WODs anteriores.','<b>Fuerza:</b> mantenimiento de 10′ con 3 × 3 al 80%.','<b>Semana 4:</b> descarga con Karen y Cindy.',LADDER,COMMON],
  12:['<b>Semana 1:</b> los mismos tests del bloque 1, pero a 1RM: sentadilla, press y peso muerto, Calibración, Fran, dominadas y remo 2.000 m.','<b>Semana 2:</b> 1RM de power clean, Cindy, Helen, toes-to-bar y double unders; Grace o 1 km de carrera opcional.','<b>Semanas 3 y 4:</b> descarga al 55–65% y sesiones de juego libre.','<b>Al terminar:</b> la pestaña Marcas compara cada test con tu primera marca del año.']};
 const NAMES={4:'Bloque 4 · Consolidación y re-test',5:'Bloque 5 · Fuerza intensa',6:'Bloque 6 · Halterofilia',7:'Bloque 7 · Skills de tus objetivos',8:'Bloque 8 · Verano: motor y mantenimiento',9:'Bloque 9 · Fuerza máxima',10:'Bloque 10 · Potencia y halterofilia pesada',11:'Bloque 11 · METCONs largos e intensos',12:'Bloque 12 · Test final y descarga'};
