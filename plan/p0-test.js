@@ -1,28 +1,5 @@
 /* Reglas de seguridad y coherencia del generador (fase P0). node plan/p0-test.js */
-const assert=require('assert');global.window={};
-for(const f of ['rules','gen','gen-year'])require(__dirname+'/../app/'+f+'.js');
-const G=window.HGEN,R=window.HRULES,C=R.C,P=require(__dirname+'/bloque-1.json'),START='2027-01-04';
-const day=w=>{const d=new Date(START+'T12:00:00');d.setDate(d.getDate()+(w-1)*7+2);return d.toISOString().slice(0,10)};
-const mark=v=>({best:v,unit:'kg',history:[{value:v,date:'2027-01-06'}]});
-const LIFTS=()=>({back_squat:mark(100),strict_press:mark(50),deadlift:mark(130),power_clean:mark(65)});
-/* o: {to,days,prs,skills,inj,classes,skip(s),item(it,n,s),ses(s,n),wod(b,n),after(n,prs)} */
-function run(o){const prs=o.prs||LIFTS(),logs={},gens={};let ses=P.sessions.map(s=>({...s,block:1}));
-  for(let n=2;n<=o.to;n++){
-    for(const s of ses){if(logs[s.id]||o.skip&&o.skip(s))continue;const l=logs[s.id]={status:'done',date:day(s.week),rpe:7,items:{},wods:{},...(o.ses?o.ses(s,s.block):{})};
-      for(const b of s.blocks){for(const it of b.items){const x=(o.item&&o.item(it,s.block,s))||{};
-          if(it.track==='sets'){const kg=x.kg||it.kg||it.test&&prs[it.ref]&&Math.round(prs[it.ref].best/(it.reps>1?1+it.reps/30:1)/2.5)*2.5||Math.max(20,Math.round((prs[it.ref]?prs[it.ref].best:40)*(it.pct||70)/100/2.5)*2.5);
-            l.items[it.id]={sets:x.none?[]:Array.from({length:it.sets||1},()=>({kg,reps:x.reps||it.reps})),fb:x.fb||[],zones:x.zones||[]}}
-          else if(x.fb)l.items[it.id]={fb:x.fb,zones:x.zones||[]}}
-        if(b.kind==='wod'&&o.wod)l.wods[b.id]=o.wod(b,s.block)||{}}}
-    if(o.after)o.after(n-1,prs);
-    const g=gens[n]=G.BUILDERS[n]({sessions:ses,logs,prs,profile:{daysPerWeek:o.days||'3',goals:[],skills:o.skills||{},injuries:o.inj||[]},classes:o.classes?Array.from({length:o.classes*4},(_,i)=>({date:day(n*4-7+i%4)})):[],today:day(n*4-3),startDate:START});
-    for(const s of g.sessions)s.block=n;ses=[...ses,...g.sessions]}
-  return Object.assign(gens[o.to],{gens,ses,logs,prs})}
-const its=g=>g.sessions.flatMap(s=>s.blocks.flatMap(b=>b.items.map(i=>({...i,b,s,w:s.week-g.firstWeek}))));
-const of=(g,ref)=>its(g).filter(i=>i.ref===ref&&i.track==='sets');
-const dec=(g,a)=>(g.decisions.find(d=>d.area===a)||{}).text||'';
-const cs=g=>g.sessions.filter(s=>s.label==='C');
-const T=(n,f)=>{try{f();console.log('✓',n)}catch(e){console.log('✗',n);throw e}};
+const {end,assert,G,R,C,P,START,day,mark,LIFTS,run,its,of,dec,cs,T}=require(__dirname+'/harness.js');
 
 T('1a · la referencia baja con un test peor y el histórico no cambia',()=>{
   /* bloque 4: el test de 3RM sale al 85% de lo esperado */
@@ -54,7 +31,7 @@ T('1e · los benchmarks no se alargan, acortan ni recortan',()=>{
   const MIN={fran:10,calibracion_1:12,row_2k:12,cindy:20,grace:8,helen:15,karen:15,run_1k:8};
   for(const days of ['2','3'])for(const tag of ['sobra','cap']){const g=run({to:12,days,wod:()=>({result:'5+3',tags:[tag]})});const seen=new Set();
     for(let n=2;n<=12;n++)for(const s of g.gens[n].sessions)for(const b of s.blocks)if(b.benchmark){seen.add(b.benchmark);assert(b.is_fixed_benchmark);assert.equal(b.minutes,MIN[b.benchmark],b.benchmark)}
-    assert.equal(seen.size,8)}
+    assert.equal(seen.size,7)}
   const g=run({to:4,wod:()=>({result:'5',tags:['sobra']})});assert.equal(g.sessions[0].blocks.find(b=>b.id==='b4').minutes,14)});
 T('1f · snatch: 10 series solo en EMOM hasta el 75%',()=>{const w3=o=>of(run({to:6,...o}),'hang_power_snatch').find(i=>i.w===2);
   assert.equal(w3({}).sets,10);
@@ -97,10 +74,10 @@ T('6 · kipping: el mismo mínimo en todos los bloques',()=>{
   for(const to of [2,3,4,5]){assert(!kip(g(C.KIP_MIN-1,to)),'B'+to);assert(!its(g(C.C2B_MIN-1,to)).some(i=>/chest-to-bar|butterfly|C2B/i.test(i.name+i.detail)))}
   assert(kip(g(C.KIP_MIN,2)));assert.equal(G._.capFor('mu',C.MU_MIN-1),0);assert.equal(G._.capFor('mu',C.MU_MIN),3);assert(G._.capFor('pull',null)<2)});
 
-T('7 · bloque 9, semana 3: singles al 92% y vuelta al 80%, con kilos',()=>{const g=run({to:9});for(const ref of ['back_squat','strict_press','deadlift']){
-  const [a,b]=of(g,ref).filter(i=>i.w===2);assert.deepEqual([a.sets,a.reps,a.pct],[3,1,92]);assert.deepEqual([b.sets,b.reps,b.pct],[1,3,80]);assert(a.kg&&b.kg&&a.kg>b.kg);assert(/92%.*80%/.test(a.b.format+b.b.items.map(i=>i.detail).join()))}});
+T('7 · fuerza máxima (bloque 10), semana 3: singles al 92% y vuelta al 80%, con kilos',()=>{const g=run({to:10});for(const [ref,d] of [['back_squat',0],['strict_press',2],['deadlift',0]]){
+  const [a,b]=of(g,ref).filter(i=>i.w===2);assert.deepEqual([a.sets,a.reps,a.pct],[ref==='deadlift'?2:3,1,92-d]);assert.deepEqual([b.sets,b.reps,b.pct],[1,3,80-d]);assert(a.kg&&b.kg&&a.kg>b.kg);assert(/9[02]%.*(80|78)%/.test(a.b.format+b.b.items.map(i=>i.detail).join()))}});
 
-T('8 · clean & jerk antes del test del bloque 10 y test guiado sin 1RM previo',()=>{for(const days of ['2','3']){const g=run({to:10,days});
+T('8 · clean & jerk antes del test de potencia (bloque 11) y test guiado sin 1RM previo',()=>{for(const days of ['2','3']){const g=run({to:11,days});
     for(let w=0;w<3;w++)assert(of(g,'clean_jerk').some(i=>i.w===w),'semana '+w);assert(!/guiado/.test(of(g,'clean_jerk').find(i=>i.w===3).name));
     assert(of(g.gens[6],'clean_jerk').concat(of(g.gens[6],'hang_power_snatch')).filter(i=>i.w===3).every(i=>/guiado/.test(i.name)&&/RPE 8/.test(i.detail)))}
   const e=run({to:6,prs:{},item:it=>it.ref?{none:1}:null});assert(of(e,'clean_jerk').every(i=>!i.kg&&/RPE|guiado/.test(i.detail+i.name)))});
@@ -124,4 +101,4 @@ T('determinismo y 55′ como máximo',()=>{const clean=g=>JSON.stringify({d:g.de
         assert.equal(new Set(ids).size,ids.length);assert.equal(new Set(ii).size,ii.length,`ids B${n} ${s.label} ${ii}`)}}}});
 T('usuario sin ningún dato: todo el año se genera',()=>{let ses=P.sessions.map(s=>({...s,block:1}));for(let n=2;n<=12;n++){const g=G.BUILDERS[n]({sessions:ses,logs:{},prs:{},profile:{},classes:[],today:'2027-01-05',startDate:START});
   for(const i of its(g))assert(!/undefined|NaN|null/.test(i.name+i.detail));for(const s of g.sessions)s.block=n;ses=[...ses,...g.sessions]}});
-console.log('p0-test: todo correcto');
+end('p0-test');

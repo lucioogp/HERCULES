@@ -28,15 +28,16 @@ assert.equal(of(year(4,(it,n)=>n===1&&it.ref==='back_squat'?{fb:['molestia']}:it
 const std=year(6,()=>null);
 for(const [ref,name,from] of [['hang_power_snatch','Hang power snatch',3],['push_press','Push press',1]]){
   const p0=of(std,ref)[0].pct,p=f=>of(year(6,(it,n)=>n===from&&it.ref===ref?{fb:[f]}:null),ref)[0].pct;
-  assert(p('facil')>p0,ref+' fácil');assert(p('duro')<p0,ref+' duro')}
-for(const ref of ['front_squat','hang_power_snatch','push_press']){const a=of(year(10,()=>null),ref)[0].pct;
-  const run=f=>of(year(10,(it,n)=>n===(ref==='push_press'?9:6)&&it.ref===ref?{fb:[f]}:null),ref)[0];
-  assert(run('facil').pct>a,ref+' → B10 fácil');assert(run('duro').pct<a,ref+' → B10 duro');
-  if(ref!=='push_press')assert(run('molestia').ref&&run('molestia').pct<a,ref+' molestia antigua: original con menos carga')}
+  /* el feedback caduca: cuenta la mitad a los 2 bloques y nada a partir de 3 */
+  if(ref==='push_press'){assert.equal(p('facil'),p0);assert.equal(p('duro'),p0)}else{assert(p('facil')>p0,ref+' fácil');assert(p('duro')<p0,ref+' duro')}}
+/* potencia = bloque 11: el push press viene de entrenarse en el 10 y su feedback cuenta; el del 6 ya ha caducado */
+for(const ref of ['front_squat','hang_power_snatch','push_press']){const a=of(year(11,()=>null),ref)[0].pct;
+  const run=f=>of(year(11,(it,n)=>n===(ref==='push_press'?10:6)&&it.ref===ref?{fb:[f]}:null),ref)[0].pct;
+  if(ref==='push_press'){assert(run('facil')>a);assert(run('duro')<a)}else{assert.equal(run('duro'),a);assert.equal(run('facil'),a)}}
 const zone=(z,n)=>year(n,(it,m)=>m===n-1&&it.ref?{fb:['molestia'],zones:[z]}:null);
-for(const n of [6,10]){const g=zone('Hombro',n);assert(of(g,'hang_power_snatch').every(i=>i.base&&i.fmt!=='EMOM'&&!/RM|single/.test(i.fmt)));
+for(const n of [6,11]){const g=zone('Hombro',n);assert(of(g,'hang_power_snatch').every(i=>i.base&&i.fmt!=='EMOM'&&!/RM|single/.test(i.fmt)));
   assert(of(g,'clean_jerk').every(i=>i.base));assert(!items(g).some(i=>i.id==='e_ohs'))}
-for(const n of [6,10])assert(of(zone('Rodilla',n),'front_squat').every(i=>i.name==='Sentadilla goblet a cajón'));
+for(const n of [6,11])assert(of(zone('Rodilla',n),'front_squat').every(i=>i.name==='Sentadilla goblet a cajón'));
 
 /* 3. bloque 3 */
 const sq=f=>{const g=year(3,(it,n)=>n===2&&it.ref==='back_squat'?f(it):null);const i=of(g,'back_squat')[0];return[i.sets,i.pct,dec(g,'Sentadilla trasera')]};
