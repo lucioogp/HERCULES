@@ -1,5 +1,5 @@
-global.window={};require('/home/user/HERCULES/app/gen.js');const G=window.HGEN;
-const P=require('/home/user/HERCULES/plan/bloque-1.json');
+global.window={};require(__dirname+'/../app/rules.js');require(__dirname+'/../app/gen.js');const G=window.HGEN;
+const P=require(__dirname+'/bloque-1.json');
 function scen(kind){
  const prs={back_squat:{best:100,unit:'kg',history:[{value:92,date:'2027-01-10'},{value:100,date:'2027-02-20'}]},
   strict_press:{best:48,unit:'kg',history:[{value:47,date:'2027-01-10'},{value:48,date:'2027-02-20'}]},

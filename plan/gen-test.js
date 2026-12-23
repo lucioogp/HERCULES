@@ -1,5 +1,5 @@
-global.window={};require('/home/user/HERCULES/app/gen.js');const G=window.HGEN;
-const P=require('/home/user/HERCULES/plan/bloque-1.json');
+global.window={};require(__dirname+'/../app/rules.js');require(__dirname+'/../app/gen.js');const G=window.HGEN;
+const P=require(__dirname+'/bloque-1.json');
 function sim(kind){const logs={},prs={};const ses=P.sessions;
  const S=(id,o)=>logs[id]={id,status:'done',date:'2027-01-0'+(1),items:{},wods:{},...o};
  for(const s of ses){if(kind==='lazy'&&(s.optional||s.week>2))continue;if(s.optional&&kind!=='strong')continue;

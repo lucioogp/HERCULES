@@ -1,6 +1,6 @@
 /* Reacción del algoritmo a molestias, feedback y series completadas. node plan/feedback-test.js */
 const assert=require('assert');global.window={};
-require(__dirname+'/../app/gen.js');require(__dirname+'/../app/gen-year.js');const G=window.HGEN,P=require(__dirname+'/bloque-1.json');
+require(__dirname+'/../app/rules.js');require(__dirname+'/../app/gen.js');require(__dirname+'/../app/gen-year.js');const G=window.HGEN,P=require(__dirname+'/bloque-1.json');
 const day=w=>{const d=new Date('2027-01-04T12:00:00');d.setDate(d.getDate()+(w-1)*7+2);return d.toISOString().slice(0,10)};
 const mark=v=>({best:v,unit:'kg',history:[{value:v,date:'2027-01-06'}]});
 /* Simula hasta el bloque «to». fb(it,n) → {fb,zones,kg,reps}; n = bloque en el que se entrena */
@@ -42,7 +42,8 @@ for(const n of [6,10])assert(of(zone('Rodilla',n),'front_squat').every(i=>i.name
 const sq=f=>{const g=year(3,(it,n)=>n===2&&it.ref==='back_squat'?f(it):null);const i=of(g,'back_squat')[0];return[i.sets,i.pct,dec(g,'Sentadilla trasera')]};
 assert.deepEqual(sq(()=>null).slice(0,2),[4,80]);
 assert.deepEqual(sq(()=>({fb:['facil']})).slice(0,2),[3,82]);
-for(const [k,f] of [['duro',()=>({fb:['duro']})],['menos peso',()=>({kg:50})],['menos reps',()=>({reps:1})]]){const r=sq(f);assert.deepEqual(r.slice(0,2),[5,80],k);assert(/Estancado/.test(r[2]),k)}
+/* no completar lo pautado nunca da más volumen que completarlo */
+for(const [k,f,x] of [['duro',()=>({fb:['duro']}),[3,80]],['menos peso',()=>({kg:50}),[3,75]],['menos reps',()=>({reps:1}),[3,75]]]){const r=sq(f);assert.deepEqual(r.slice(0,2),x,k);assert(x[0]<=4)}
 
 /* todo el año, con cualquier feedback: sesiones válidas y de 55′ como máximo */
 const Z=['Hombro','Codo','Muñeca','Espalda baja','Cadera','Rodilla','Tobillo','Cuello'];

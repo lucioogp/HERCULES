@@ -191,6 +191,7 @@ ul.clean{list-style:none;padding:0;margin:0}
 <main id="app"><p class="empty">Cargando tu rutina…</p></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="moves.js"></script>
+<script src="rules.js"></script>
 <script src="gen.js"></script>
 <script src="gen-year.js"></script>
 <script src="timer.js"></script>
@@ -256,9 +257,10 @@ function oneRM(ref){const p=S.prs[ref];if(p?.best&&unitOf(ref,p)==='kg')return{v
 function suggest(it){
   if(!it.ref)return'';const o=oneRM(it.ref);
   if(!it.pct){if(it.rpe&&o&&it.track==='sets')return`Sube hasta RPE ${it.rpe} · empieza en ≈ ${kgs(Math.max(20,r25(o.v*0.5)))} kg (1RM ${o.src==='pr'?'':'estimado de tu perfil '}≈ ${kgs(o.v)} kg)`;return''}
+  if(it.kg)return'≈ '+kgs(it.kg)+' kg ('+it.pct+'% de '+kgs(Math.round(it.e1*10)/10)+' kg)';
   if(!o)return'Sin 1RM aún: guíate por RPE '+(it.rpe||'7');
   return '≈ '+kgs(Math.max(20,r25(o.v*it.pct/100)))+' kg ('+it.pct+'% de '+kgs(o.v)+' kg'+(o.src==='perfil'?', estimado de tu perfil':'')+')'}
-function sugKg(it){if(!it.ref)return'';const o=oneRM(it.ref);if(!o)return'';if(it.pct)return Math.max(20,r25(o.v*it.pct/100));return''}
+function sugKg(it){if(!it.ref)return'';if(it.kg)return it.kg;const o=oneRM(it.ref);if(!o)return'';if(it.pct)return Math.max(20,r25(o.v*it.pct/100));return''}
 
 /* ---------- db ---------- */
 const chains={};
@@ -468,7 +470,7 @@ function vWorkout(){
       h+=`<button class="fbo${open?' hidden':''}" data-act="fbopen">+ Feedback</button><div class="fbw${open?'':' hidden'}"><div class="fb">${FB.map(([k,t])=>`<button class="chip${st.fb?.includes(k)?' on':''}${k==='molestia'?' pain':''}" data-act="fb" data-e="${esc(it.id)}" data-k="${k}">${t}</button>`).join('')}</div>
       <div class="zw${st.fb?.includes('molestia')?'':' hidden'}"><p class="small mute" style="margin:8px 0 4px">¿Dónde?</p><div class="fb">${chipRow(ZONES.map(z=>[z,z]),st.zones,`data-act="zone" data-e="${esc(it.id)}"`,' pain')}</div></div></div>`}
       h+=`</div>`}
-    if(b.kind==='wod'&&b.resultType&&b.resultType!=='none'){const w=d.wods[b.id]||{};
+    if(b.kind==='wod'&&b.resultType&&b.resultType!=='none'){const w=d.wods[b.id]||(b.adapted?{scaled:true}:{});
       const ph={time:'mm:ss',rounds:'rondas + reps (ej. 5+12)',reps:'repeticiones totales',load:'kg'}[b.resultType]||'';
       h+=`<div class="item"><b>Resultado del WOD</b><div class="row" style="margin-top:8px"><input class="txt" style="flex:1 1 180px" data-w="result" data-b="${esc(b.id)}" value="${esc(w.result||'')}" placeholder="${esc(ph)}" aria-label="Resultado del WOD">
       <button class="chip${w.scaled?'':' on'}" data-act="rx" data-b="${esc(b.id)}" data-v="0">Rx</button><button class="chip${w.scaled?' on':''}" data-act="rx" data-b="${esc(b.id)}" data-v="1">Escalado</button></div>
@@ -507,7 +509,7 @@ async function finish(){
         if(best)cand.push({id:it.ref,unit:'kg',...best})}
       if(it.track==='value'){const u=unitOf(it.ref,S.prs[it.ref]);const v=parseVal(st.value,u);if(v!=null)cand.push({id:it.ref,unit:u,v,label:st.value})}}
     if(b.benchmark&&d.wods[b.id]?.result){const u=unitOf(b.benchmark,S.prs[b.benchmark])||b.resultType;const v=parseVal(d.wods[b.id].result,u);
-      if(v!=null)cand.push({id:b.benchmark,unit:u,v,label:d.wods[b.id].result+(d.wods[b.id].scaled?' (escalado)':' (Rx)'),scaled:!!d.wods[b.id].scaled})}}
+      if(v!=null)cand.push({id:b.benchmark,unit:u,v,label:d.wods[b.id].result+(d.wods[b.id].scaled||b.adapted?' (escalado)':' (Rx)'),scaled:!!(d.wods[b.id].scaled||b.adapted)})}}
   for(const c of cand){const r=await addMark(c.id,c.unit,c.v,c.label,d.date,'sesión '+s.label+' S'+s.week,c.scaled).catch(()=>null);if(r)news.push(prName(c.id))}
   const pch=await autoProfile();
   S.draft=null;S.view=null;S.tab='hoy';tReset();render();scrollTo(0,0);
@@ -592,7 +594,7 @@ function vMarcas(){
   const groups=[['Fuerza (1RM estimado)',p=>p.unit==='kg'],['Benchmarks y tests',p=>p.unit!=='kg']];
   for(const [t,f] of groups){const g=list.filter(f);if(!g.length)continue;h+=`<div class="wk"><h2>${t}</h2></div>`;
     h+=g.map(p=>`<div class="card pr"><div><h3>${esc(p.name)}</h3><span class="small mute">${esc(p.bestLabel||'')} · ${fmtD(p.bestDate)} · ${p.history?.length||0} registro${p.history?.length===1?'':'s'}</span></div><span class="v">${esc(fmtVal(p.best,p.unit))}</span>${prChart(p)}</div>`).join('')}
-  if(list.some(p=>p.unit==='kg'))h+=`<p class="small mute">El 1RM estimado sale de tu mejor serie (fórmula de Epley, hasta 10 repeticiones). Las cargas en % de la rutina se calculan sobre él.</p>`;
+  if(list.some(p=>p.unit==='kg'))h+=`<p class="small mute">El 1RM estimado sale de tu mejor serie (fórmula de Epley, hasta 10 repeticiones). Aquí ves tu récord; las cargas en % usan tu 1RM de referencia, el mejor dato de tus 2 últimos bloques.</p>`;
   return h}
 function prForm(){const f=S.prform;
   if(!f)return`<button class="btn ghost wide" data-act="prform" style="margin-bottom:12px">+ Añadir marca a mano</button>`;
