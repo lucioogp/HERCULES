@@ -20,7 +20,24 @@ const C={
   KIP_MIN:5,C2B_MIN:8,BUTTERFLY_MIN:8,MU_MIN:10,
   /* bloque 3: series, reps y % según cómo fue el bloque 2 */
   B3:{up5:[3,3,82],up2:[4,3,80],easy:[3,3,82],met:[4,3,80],hard:[3,3,80],missed:[3,3,78],down:[3,3,75],none:[3,3,80]},
-  SESSION_MAX:55
+  SESSION_MAX:55,
+  /* estimación del 1RM: solo series de 1 a 6 reps; con RPE conocido, reps efectivas = reps + (10 − RPE), con tope */
+  E1_MAX_REPS:6,RIR_MAX:4,
+  /* sin marca propia: 1RM a partir de otro levantamiento, del más parecido al menos */
+  INFER:{front_squat:[['back_squat',.85]],push_press:[['strict_press',1.3]],power_clean:[['front_squat',.75],['back_squat',.6]],clean_jerk:[['power_clean',.95],['back_squat',.57]],hang_power_snatch:[['power_clean',.72],['back_squat',.42]],snatch:[['power_clean',.8],['back_squat',.48]]},
+  /* señales: proporción de sesiones (o WODs) registradas, con un mínimo de muestra y de veces */
+  FATIGUE_SHARE:.25,STRONG_SHARE:.3,WOD_SHARE:.3,MIN_SAMPLE:4,MIN_COUNT:2,LATE_SAMPLE:3,
+  /* caducidad del feedback de levantamientos intermitentes, según los bloques que llevan sin entrenarse */
+  AUX_DECAY:[1,1,.5,0],
+  BIG_DROP_SESSIONS:2,          /* bajar 10 puntos exige señales malas en 2 sesiones; con una sola se bajan 5 */
+  /* series y % por levantamiento respecto a la sentadilla (bloques 2, 5 y fuerza máxima) */
+  SCHEME:{strict_press:{pct:-2,sets:{}},deadlift:{pct:0,sets:{5:3,4:3,3:2,2:2},noExtra:true}},
+  /* molestia leve y vuelta al ejercicio original: primera semana con menos carga */
+  RETURN_CUT:.10,
+  /* remo: segundos por 500 m que se suman al ritmo de 2.000 m, según los minutos del esfuerzo */
+  ROW_PACE:[[3,3],[4,5],[6,7],[8,9],[20,14],[99,20]],
+  /* orden de los bloques 9 a 11; el 12 son siempre los tests finales, con su semana de taper */
+  FINAL_ORDER:['metcon','fuerza','potencia']
 };
 const r25=x=>Math.round(x/2.5)*2.5,half=x=>Math.round(x*2)/2,halfDown=x=>Math.floor(x*2+1e-9)/2;
 const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
@@ -29,6 +46,18 @@ const isFixed=b=>!!(b&&(b.is_fixed_benchmark||b.benchmark));
 
 /* ---------- 1RM: pr_historico (máximo absoluto, no cambia) y e1rm_referencia (móvil) ---------- */
 const epley=(kg,reps)=>reps<=1?kg:kg*(1+Math.min(reps,10)/30);
+/* una sesión está valorada si tiene RPE, algún aviso o feedback; si no, es «sin dato», no «fue bien» */
+const rated=l=>!!(l&&(l.rpe||l.ok||(l.tags||[]).length||Object.values(l.items||{}).some(x=>(x.fb||[]).length||x.rpe)));
+/* series que cuentan: en una sesión sin valorar, solo las marcadas como hechas (el resto son los valores que rellena la app) */
+const setsOf=(x,l)=>(x&&x.sets||[]).filter(q=>num(q.kg)&&num(q.reps)&&(rated(l)||q.done)).map(q=>({kg:num(q.kg),reps:num(q.reps)}));
+const mid=s=>{const a=String(s||'').replace(/,/g,'.').match(/\d+(?:\.\d+)?/g);return a?a.reduce((x,y)=>x+ +y,0)/a.length:null};
+/* repeticiones en reserva: RPE anotado; si no, el RPE objetivo de las series «hasta RPE X». Un «Muy duro» las deja en 0 */
+function rirOf(it,x,l){let r=num(x.rpe);if(r==null){if(it.pct||it.test||!rated(l)||l.noRir||(x.fb||[]).includes('duro'))return 0;const m=/RPE\s*([\d,.]+(?:\s*-\s*[\d,.]+)?)/i.exec(it.detail||'');if(!m)return 0;r=mid(m[1])}
+  return Math.max(0,Math.min(C.RIR_MAX,10-r))}
+/* mejor 1RM estimado de un ejercicio, sin redondear. Con «Técnica» o «Molestia» no cuenta */
+function bestSet(it,x,l){const fb=x&&x.fb||[];if(fb.includes('tecnica')||fb.includes('molestia'))return null;
+  const S=setsOf(x,l),top=Math.max(0,...S.map(q=>q.kg)),rir=rirOf(it,x,l);let b=null;
+  for(const q of S){if(q.reps>C.E1_MAX_REPS)continue;const v=epley(q.kg,q.reps+(q.kg===top?rir:0));if(!b||v>b.v)b={v,kg:q.kg,reps:q.reps}}return b}
 const blk=s=>s.block||(+(/^b(\d+)/.exec(String(s.id))||[])[1])||Math.ceil((s.week||1)/4);
 const isTest=it=>!!it.test||(!it.guided&&!it.pct&&/subir hasta/i.test(it.detail||'')); /* un test guiado para en RPE 8: no mide el máximo */
 /* bloque al que pertenece una marca del historial: por la semana de su sesión o, si se añadió a mano, por su fecha */
@@ -43,16 +72,18 @@ function markBlock(h,D){const m=/ S(\d+)$/.exec(h.source||'');if(m)return Math.c
 function reference(D,ref){
   const p=(D.prs||{})[ref];if(!p||!p.best||(p.unit||'kg')!=='kg')return null;
   const best=p.best,ses=D.sessions||[],last=Math.max(1,...ses.map(blk));
-  const E={},items={},put=(b,v)=>{if(v)E[b]=Math.max(E[b]||0,Math.min(v,best))};
-  for(const h of p.history||[]){if(h.scaled||!h.value)continue;const b=markBlock(h,D);put(b==null?last:Math.min(b,last),h.value)}
+  const E={},hard={},items={},put=(b,v)=>{if(v)E[b]=Math.max(E[b]||0,Math.min(v,best))};
+  for(const h of p.history||[]){if(h.scaled||!h.value)continue;const b=markBlock(h,D);const n=b==null?last:Math.min(b,last);put(n,h.value);if(!/^sesión /.test(h.source||''))hard[n]=Math.max(hard[n]||0,h.value)}
   for(const s of ses){const l=(D.logs||{})[s.id];if(!l||l.status!=='done')continue;
     for(const bl of s.blocks||[])for(const it of bl.items||[]){if(it.ref!==ref||it.track!=='sets')continue;
-      const x=(l.items||{})[it.id];if(!x)continue;const sets=(x.sets||[]).map(q=>({kg:num(q.kg),reps:num(q.reps)})).filter(q=>q.kg&&q.reps);if(!sets.length)continue;
-      const b=blk(s);(items[b]=items[b]||[]).push({it,sets,pain:(x.fb||[]).includes('molestia')});
-      put(b,half(Math.max(...sets.map(q=>q.reps<=10?epley(q.kg,q.reps):0))))}}
+      const x=(l.items||{})[it.id];if(!x)continue;const sets=setsOf(x,l);if(!sets.length)continue;const bs=bestSet(it,x,l),tm=(l.tags||[]).includes('tiempo');
+      const b=blk(s);(items[b]=items[b]||[]).push({it,sets,v:bs?bs.v:0,plain:bs?epley(bs.kg,bs.reps):0,pain:tm||(x.fb||[]).includes('molestia')});
+      if(bs)put(b,bs.v)}}
   const seen=[];let ref_=null,prev=null,lastRow=null;
   for(const b of Object.keys(E).map(Number).sort((a,c)=>a-c)){const I=(items[b]||[]).filter(i=>!i.pain);let kind='suelto',v=E[b],full=false;
-    if(I.some(i=>isTest(i.it)))kind='test';
+    const tv=Math.max(0,...I.filter(i=>isTest(i.it)).map(i=>i.v));
+    /* en un bloque con test manda el test, no las estimaciones por RPE; las marcas añadidas a mano también son medidas */
+    if(tv){kind='test';v=Math.min(Math.max(tv,hard[b]||0,...I.map(i=>i.plain)),best)}
     else{const work=I.filter(i=>i.it.pct&&!i.it.deload&&i.it.rpe!=='6');
       if(work.length&&ref_){const top=Math.max(...work.map(i=>i.it.pct));
         const hard=work.filter(i=>i.it.pct===top);full=hard.some(i=>!i.it.pctBase||i.it.pct>=i.it.pctBase+C.TREND_DOWN_ADJ);
@@ -70,6 +101,34 @@ function reference(D,ref){
 function prevLoad(D,ref){let b=0,v=null;for(const s of D.sessions||[])for(const bl of s.blocks||[])for(const it of bl.items||[]){
     if(it.ref!==ref||!it.pctBase||!it.e1||it.deload)continue;const n=blk(s);if(n<b)continue;const x=it.e1*it.pct/it.pctBase;if(n>b){b=n;v=x}else v=Math.max(v,x)}
   return v}
+
+/* 1RM inferido de otro levantamiento cuando no hay marca ni dato en el perfil */
+function infer(ref,get){for(const [r,k] of C.INFER[ref]||[]){const v=get(r);if(v)return{v:v*k,from:r}}return null}
+function scheme(ref,s,p){const q=C.SCHEME[ref];return q?{s:q.sets[s]||s,p:p+q.pct}:{s,p}}
+const rowOff=min=>C.ROW_PACE.find(([m])=>min<=m)[1];
+/* ---------- variantes con molestia: la primera que no carga ninguna de las zonas que duelen ---------- */
+const V=(name,move,note,z)=>({name,move,note,z});
+const HIP=V('Hip thrust','glute_bridge','controlado, sin arquear la espalda',['Cadera']),RACK=V('Peso muerto desde bloques o trap bar','deadlift','desde la rodilla, espalda neutra',['Espalda baja']),
+  SPLIT=V('Split squat con mancuernas','db_lunge','torso erguido, rango sin dolor',['Rodilla','Tobillo']),PULL=V('Clean pull ligero','deadlift','sin recibir la barra, codos estirados',['Espalda baja','Cadera']),
+  DBC=V('Power clean con mancuernas desde cajón','hang_power_clean','ligero, desde encima de la rodilla',['Hombro','Codo','Muñeca']),SWING=V('Kettlebell swings rusos','kb_swing_ru','ligero, hasta el pecho, espalda neutra',['Espalda baja','Cadera','Muñeca']),
+  JUMP=V('Box jumps','box_jump','potencia sin agarre, baja andando',['Rodilla','Tobillo','Cadera']),BRIDGE=V('Puente de glúteo','glute_bridge','sin peso o ligero, sin dolor',[]);
+const SAFE={
+  back_squat:[V('Box squat','back_squat','a un cajón a la altura de la rodilla, controlado',['Espalda baja','Cadera']),SPLIT,BRIDGE],
+  front_squat:[V('Sentadilla goblet a cajón','goblet_squat','cajón a la altura de la rodilla, controlado',['Espalda baja','Cadera']),SPLIT,BRIDGE],
+  deadlift:[RACK,HIP,BRIDGE],
+  strict_press:[V('Press de hombro con mancuernas','strict_press','sentado, agarre neutro, rango sin dolor',[])],
+  push_press:[V('Push press con mancuernas','push_press','agarre neutro, rango sin dolor',[])],
+  power_clean:[V('Hang power clean','hang_power_clean','desde encima de la rodilla, ligero',['Hombro','Codo','Muñeca','Espalda baja','Cadera']),PULL,DBC,BRIDGE],
+  clean_jerk:[V('Hang power clean','hang_power_clean','ligero, sin jerk',['Hombro','Codo','Muñeca','Espalda baja','Cadera']),PULL,DBC,BRIDGE],
+  hang_power_snatch:[SWING,JUMP,HIP,BRIDGE]};
+const safeFor=(ref,zones)=>{const L=SAFE[ref];return L.find(v=>!v.z.some(z=>(zones||[]).includes(z)))||L[L.length-1]};
+/* primera semana al volver del ejercicio adaptado, o tras una molestia leve: menos carga */
+function easeReturn(sessions,K){const w0=Math.min(...sessions.map(s=>s.week)),out=new Set();
+  for(const s of sessions)if(s.week===w0)for(const b of s.blocks)for(const it of b.items){const L=K.lifts[it.ref];if(!L||!(L.ramp||L.leve)||!it.pct||it.deload)continue;
+    const p=half(it.pct*(1-C.RETURN_CUT)),kg=it.kg?Math.max(20,r25(it.e1*p/100)):null,f=x=>String(x).replace('.',',');
+    const old=f(it.pct)+'%',nw=f(p)+'%';it.detail=it.detail.replace(old,nw)+' · semana suave';if(kg)it.detail=it.detail.replace(/≈ [\d,]+ kg/,'≈ '+f(kg)+' kg');
+    if(b.format)b.format=b.format.replace(old,nw);it.pct=p;if(kg)it.kg=kg;out.add(it.ref)}
+  return out}
 
 /* ---------- % y kilos de una serie: ajuste, tope por repeticiones, suelo y subida máxima ---------- */
 function prescribe({base,adj,reps,e1,prev,deload}){
@@ -142,7 +201,8 @@ function pickSub(m,P,zones,used){const ok=m.s.concat(['bridge','bike']).filter(k
   return SUBS[ok.find(k=>!used.has(SUBS[k].n))||ok[0]||'bike']}
 /* Molestia reciente: sustituye. Lesión del perfil sin molestia reciente: solo lo sugiere en las notas. */
 function adaptWods(sessions,A,K,why){
-  const P=painState(A,K.lifts),done=new Map(),hint=new Map();
+  const P=painState(A,K.lifts);P.prof=[...new Set([...P.prof,...Object.keys(A.painMild||{}).filter(z=>!P.zones.includes(z))])];
+  const done=new Map(),hint=new Map();
   if(!P.zones.length&&!P.refs.length&&!P.moves.length&&!P.prof.length)return sessions;
   const all=[...P.zones,...P.prof];
   for(const s of sessions)for(const b of s.blocks){const wod=b.kind==='wod';if(b.kind==='warmup'||b.kind==='cooldown')continue;
@@ -154,10 +214,10 @@ function adaptWods(sessions,A,K,why){
       return it});
     if(here.length){const old=(b.notes||'').replace(/\s*Tu versión:.*$/,'');b.notes=((old?old+' ':'')+`Adaptado por molestia: ${here.join(', ')}.`).trim();
       if(wod){b.adapted=true;if(isFixed(b))b.notes+=' El resultado se guarda como escalado: no compite con tus marcas Rx.'}}
-    if(tips.length)b.notes=((b.notes?b.notes.replace(/([^.!?])$/,'$1.')+' ':'')+`Por tu perfil (${P.prof.join(', ')}), si molesta cambia ${tips.join(', ')}.`).trim()}
+    if(tips.length)b.notes=((b.notes?b.notes.replace(/([^.!?])$/,'$1.')+' ':'')+`Por tu perfil o una molestia leve (${P.prof.join(', ')}), si molesta cambia ${tips.join(', ')}.`).trim()}
   const L=m=>[...m].map(([a,b])=>`${a} → ${b}`).join(', ');
   if(done.size)why('WODs y molestias',`Cambio los movimientos que cargan ${P.zones.length?P.zones.join(', ').toLowerCase():'lo que te molestó'}: ${L(done)}. Vuelven al original cuando pase un bloque sin molestia.`);
-  if(hint.size)why('WODs y perfil',`Por tu perfil (${P.prof.join(', ')}) dejo los movimientos originales y anoto una alternativa en cada WOD: ${L(hint)}.`);
+  if(hint.size)why('WODs y perfil',`Por tu perfil o una molestia leve (${P.prof.join(', ')}) dejo los movimientos originales y anoto una alternativa en cada WOD: ${L(hint)}.`);
   return sessions}
 /* 2 clases del box o más: el acondicionamiento de la C pasa a ritmo de conversación (los tests no cambian) */
 function easeC(sessions,A){if(!(A.classesPerWeek>=C.EASY_CLASSES))return sessions;
@@ -171,5 +231,5 @@ function fitTime(sessions){for(const s of sessions){let over=s.blocks.reduce((a,
       if(b.kind==='wod')for(const k of['title','format'])if(b[k])b[k]=b[k].replace(new RegExp('(AMRAP |EMOM |cap |^)'+old+'′'),(m,p)=>p+b.minutes+'′')};
     cut(s.blocks.find(b=>b.kind==='wod'&&!isFixed(b)),6);cut(s.blocks.find(b=>b.kind==='cooldown'),3);cut(s.blocks.find(b=>b.kind==='warmup'),6)}
   return sessions}
-window.HRULES={C,pctMax,isFixed,reference,prevLoad,prescribe,adaptWods,easeC,fitTime,findMove:find,blk,isTest};
+window.HRULES={C,rated,setsOf,bestSet,epley,infer,scheme,rowOff,safeFor,easeReturn,pctMax,isFixed,reference,prevLoad,prescribe,adaptWods,easeC,fitTime,findMove:find,blk,isTest};
 })();

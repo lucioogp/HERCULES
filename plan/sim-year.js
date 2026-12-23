@@ -27,7 +27,7 @@ function year(G,p){
       const FIX={fran:10,calibracion_1:12,row_2k:12,cindy:20,grace:8,helen:15,karen:15,run_1k:8};
       R.bench=it.map(i=>i.b).filter((b,i,a)=>a.indexOf(b)===i&&b.benchmark&&b.minutes!==FIX[b.benchmark]).length;
       R.lim=(g.decisions.find(d=>d.area==='Límites de carga')||{}).text||'';
-      R.sub=it.filter(i=>i.from&&i.b.kind==='wod').length}
+      R.sub=it.filter(i=>i.from&&i.b.kind==='wod').length;R.name=g.meta.blockName.replace(/^Bloque \d+ · /,'')}
     /* entrenar: la carga que enseña la app; las repeticiones salen del 1RM real de ese momento */
     let fails=0,over=0;const real=ref=>T[ref]||null;
     for(const s of ses.filter(s=>s.block===n)){const l=logs[s.id]={status:'done',date:day(s.week,2),rpe:p.rpe(n),items:{},wods:{}};const zone=p.pain&&p.pain[n];
@@ -50,5 +50,5 @@ const f=v=>v==null?'–':String(v).replace('.',','),cmp=(a,b)=>a===undefined?f(b
 for(const p of PROFILES){const b=year(B,p),a=A&&year(A,p);console.log(`\n### ${p.name}\n`);
   console.log('| Bloque | '+['Sentadilla','Press','Peso muerto','Power clean','C&J'].map(x=>x+' (kg máx.)').join(' | ')+' | Reps con % | Sesión C | Min. medios (máx.) | Series falladas* | Benchmarks alterados | WOD adaptados |');console.log('|'+'---|'.repeat(12));
   b.rows.slice(1).forEach((r,i)=>{const q=a?a.rows[i+1]:{top:{}};const g=k=>cmp(a?q.top[k]:undefined,r.top[k]);
-    console.log(`| ${r.n} | ${['back_squat','strict_press','deadlift','power_clean','clean_jerk'].map(g).join(' | ')} | ${cmp(q.reps,r.reps)} | ${cmp(q.c,r.c)} | ${cmp(a?q.min+' ('+q.max+')':undefined,r.min+' ('+r.max+')')} | ${cmp(q.fails,r.fails)} | ${cmp(q.bench,r.bench)} | ${r.sub} |`)});
+    console.log(`| ${r.n} · ${a&&q.name!==r.name?q.name+' → ':''}${r.name} | ${['back_squat','strict_press','deadlift','power_clean','clean_jerk'].map(g).join(' | ')} | ${cmp(q.reps,r.reps)} | ${cmp(q.c,r.c)} | ${cmp(a?q.min+' ('+q.max+')':undefined,r.min+' ('+r.max+')')} | ${cmp(q.fails,r.fails)} | ${cmp(q.bench,r.bench)} | ${r.sub} |`)});
   const L=b.rows.filter(r=>r.lim);if(L.length)console.log('\n'+L.map(r=>`- B${r.n}: ${r.lim}`).join('\n'))}
