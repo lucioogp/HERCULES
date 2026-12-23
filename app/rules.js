@@ -17,7 +17,29 @@ const C={
   /* sesión C */
   C_ADHERENCE:0.75,C_RPE:7.5,EASY_CLASSES:2,DROP_CLASSES:3,
   /* gimnásticos: dominadas estrictas mínimas */
-  KIP_MIN:5,C2B_MIN:8,BUTTERFLY_MIN:8,MU_MIN:10,
+  KIP_MIN:5,C2B_MIN:8,BUTTERFLY_MIN:8,MU_MIN:10,BMU_MIN:8, /* MU_MIN: anillas · BMU_MIN: barra */
+  /* otros requisitos: fondos y HSPU estrictos, y toes-to-bar seguidos */
+  DIP_NEG_MIN:3,RING_DIP_MIN:5,RING_DIP_SETS_MIN:8,MU_DIP_MIN:5,HSPU_STRICT_MIN:5,T2B_SETS_MIN:3,T2B_LONG_MIN:10,
+  T2B_START:[1,6,16],           /* seguidos en el test para empezar en sueltos, series y series largas */
+  /* progresión: puntos para subir de nivel (sesión limpia 1, «Fácil» 2); los movimientos de riesgo piden más, así una sola sesión nunca sube */
+  UP:2,UP_RISK:3,DROP_STREAK:3, /* 3 sesiones seguidas con «Técnica» o «Muy duro» bajan un nivel */
+  /* dominadas estrictas: volumen semanal = 3 × máximo, +10% por semana, en series del 55% del máximo; descarga a la mitad */
+  PULL:{vol:3,share:.55,up:1.1,sets:[3,8],deload:.5},
+  /* WODs: cambio de duración o de trabajo, y carga de la barra como % del 1RM que limita */
+  WOD_CHANGE:.15,WOD_REPS_CUT:.25,
+  WOD_LOAD:[[/thruster/i,{front_squat:.5,push_press:.65}],[/clean & jerk/i,{clean_jerk:.65}],[/power clean/i,{power_clean:.65}],[/push (press|jerk)/i,{push_press:.65}],[/sentadilla frontal/i,{front_squat:.6}],[/power snatch/i,{hang_power_snatch:.6}]],
+  WOD_DOWN:{32:24,24:16,20:16,16:12,9:6,6:4}, /* kettlebell y balón: un escalón menos */
+  /* presupuesto de tiempo de una sesión (minutos) */
+  TIME:{approach:.75,rep:4/60,change:1,rest:[[88,3],[80,2.5],[70,2],[0,1.5]],warm:6,calm:3,skill:4,wod:6},
+  /* equipo por defecto */
+  BAR:20,STEP:2.5,LIGHT_KG:40,LIGHT_REFS:['strict_press','push_press','hang_power_snatch','snatch'],
+  /* sin ningún dato de carga: 1RM prudente = peso corporal × factor según experiencia (de nunca a más de 2 años) */
+  BW:{back_squat:[.5,.65,.9,1.1,1.3],strict_press:[.25,.33,.45,.55,.62],deadlift:[.65,.85,1.15,1.4,1.65],power_clean:[.3,.4,.6,.75,.85]},
+  BW_FEM:{back_squat:.75,strict_press:.62,deadlift:.78,power_clean:.68},
+  /* año de 52 semanas: 12 bloques de 4 y 4 semanas puente (after = bloque tras el que van) */
+  BREAKS:[{after:4,weeks:1},{after:8,weeks:1},{after:12,weeks:2}],
+  /* ajuste del día y vuelta tras un parón: [días sin registros, % menos, series menos, sesiones] */
+  DAY_CUT:.10,DAY_MIN:35,REENTRY:[[28,.15,1,4],[14,.10,1,3],[10,.05,0,2]],
   /* bloque 3: series, reps y % según cómo fue el bloque 2 */
   B3:{up5:[3,3,82],up2:[4,3,80],easy:[3,3,82],met:[4,3,80],hard:[3,3,80],missed:[3,3,78],down:[3,3,75],none:[3,3,80]},
   SESSION_MAX:55,
@@ -39,7 +61,34 @@ const C={
   /* orden de los bloques 9 a 11; el 12 son siempre los tests finales, con su semana de taper */
   FINAL_ORDER:['metcon','fuerza','potencia']
 };
-const r25=x=>Math.round(x/2.5)*2.5,half=x=>Math.round(x*2)/2,halfDown=x=>Math.floor(x*2+1e-9)/2;
+/* equipo del atleta: unidad, barra y salto mínimo. Todo se guarda en kg; en libras solo cambian los discos (múltiplos de 5 y 2,5 lb) */
+const LB=2.20462;let EQ={lb:false,bar:C.BAR,step:C.STEP,light:C.STEP};
+function setup(p){p=p||{};const lb=p.unit==='lb',b=+p.bar||C.BAR,l=+p.lightStep||C.STEP;
+  EQ=lb?{lb,bar:({20:45,15:35,10:15}[b]||45)/LB,step:5/LB,light:(l<C.STEP?2.5:5)/LB}:{lb,bar:b,step:C.STEP,light:l};return EQ}
+const stepOf=(x,ref)=>C.LIGHT_REFS.includes(ref)||x<C.LIGHT_KG?EQ.light:EQ.step;
+const round=(x,ref)=>{const s=stepOf(x,ref);return Math.round(Math.round(x/s)*s*100)/100};
+const bar=()=>Math.round(EQ.bar*100)/100;
+const r25=round,half=x=>Math.round(x*2)/2,halfDown=x=>Math.floor(x*2+1e-9)/2;
+/* nivel por experiencia: 0 nunca, 1 menos de 6 meses, 2 hasta un año (o sin dato), 3 hasta 2 años, 4 más */
+const LEVELS={'Nunca he hecho CrossFit':0,'Menos de 6 meses':1,'6–12 meses':2,'1–2 años':3,'Más de 2 años':4};
+const level=p=>LEVELS[(p||{}).experience]??2;
+/* 1RM prudente por peso corporal: solo si hay peso y experiencia en el perfil */
+function bodyE1(ref,p){const w=num((p||{}).weightKg),k=C.BW[ref];if(!k||!w||w<35||w>200||!(p.experience in LEVELS))return null;
+  return w*k[level(p)]*(p.rxCategory==='Femeninas'?C.BW_FEM[ref]:1)}
+/* ---------- calendario: las semanas de entrenamiento van seguidas (1–48) y las semanas puente solo mueven fechas ---------- */
+const iso=d=>d.toISOString().slice(0,10),addDays=(s,n)=>{const d=new Date(String(s).slice(0,10)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const daysBetween=(a,b)=>Math.round((new Date(String(b).slice(0,10)+'T12:00:00Z')-new Date(String(a).slice(0,10)+'T12:00:00Z'))/864e5);
+const breakBefore=(week,br)=>(br||[]).reduce((a,b)=>a+(b.after*4<week?+b.weeks||0:0),0);
+const weekStart=(start,week,br)=>addDays(start,(week-1+breakBefore(week,br))*7);
+/* semana de entrenamiento de una fecha; en una semana puente, la última del bloque anterior con pause=true */
+function weekOf(start,date,br){let w=Math.floor(daysBetween(start,date)/7)+1;
+  for(const b of (br||[]).filter(b=>b.weeks>0).sort((x,y)=>x.after-y.after)){const end=b.after*4;if(w<=end)break;if(w<=end+b.weeks)return{week:end,pause:true,after:b.after,until:addDays(start,(end+breakBefore(end,br)+b.weeks)*7-1)};w-=b.weeks}
+  return{week:w,pause:false}}
+/* el bloque 8 es «de verano» solo si cae en julio o agosto */
+const isSummer=(start,br)=>{if(!start)return false;for(let w=29;w<=32;w++)if([7,8].includes(+weekStart(start,w,br).slice(5,7)))return true;return false};
+/* dominadas estrictas de una semana (w 0–2; 3 = descarga). r al entero más cercano, mínimo 2; series al entero más cercano, entre 3 y 8 */
+function pullVolume(max,w){const Q=C.PULL,r=Math.max(2,Math.round((max||0)*Q.share)),total=k=>Q.vol*(max||0)*Math.pow(Q.up,k),sets=k=>Math.max(Q.sets[0],Math.min(Q.sets[1],Math.round(total(k)/r)));
+  return{r,s:w>=3?Math.max(2,Math.round(sets(2)*Q.deload)):sets(w)}}
 const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const pctMax=reps=>C.PCT_MAX[Math.max(1,Math.min(6,reps||1))];
 const isFixed=b=>!!(b&&(b.is_fixed_benchmark||b.benchmark));
@@ -63,7 +112,7 @@ const isTest=it=>!!it.test||(!it.guided&&!it.pct&&/subir hasta/i.test(it.detail|
 /* bloque al que pertenece una marca del historial: por la semana de su sesión o, si se añadió a mano, por su fecha */
 function markBlock(h,D){const m=/ S(\d+)$/.exec(h.source||'');if(m)return Math.ceil(+m[1]/4);
   if(!D.startDate||!h.date)return null;
-  return Math.max(1,Math.ceil((Math.floor((new Date(h.date+'T12:00:00')-new Date(D.startDate+'T12:00:00'))/864e5)+1)/28))}
+  return Math.max(1,Math.ceil(weekOf(D.startDate,h.date,D.breaks).week/4))}
 /* Lee bloque a bloque lo que dicen los registros sobre el 1RM de un levantamiento:
    - test: intento máximo; mide de verdad, hacia arriba o hacia abajo
    - ok: completaste las series más pesadas con su peso; confirma la referencia, aunque Epley dé menos por ser submáximas
@@ -87,7 +136,7 @@ function reference(D,ref){
     else{const work=I.filter(i=>i.it.pct&&!i.it.deload&&i.it.rpe!=='6');
       if(work.length&&ref_){const top=Math.max(...work.map(i=>i.it.pct));
         const hard=work.filter(i=>i.it.pct===top);full=hard.some(i=>!i.it.pctBase||i.it.pct>=i.it.pctBase+C.TREND_DOWN_ADJ);
-        const done=hard.some(({it,sets})=>{const kg=it.kg||r25((it.e1||ref_)*it.pct/100);return sets.some(q=>q.kg>=kg-2.5&&q.reps>=it.reps)});
+        const done=hard.some(({it,sets})=>{const kg=it.kg||r25((it.e1||ref_)*it.pct/100,ref);return sets.some(q=>q.kg>=kg-2.5-1e-6&&q.reps>=it.reps)});
         kind=done?'ok':'bajo'}}
     /* completar a la intensidad normal confirma la referencia; a una intensidad rebajada solo confirma el último dato */
     if(ref_&&(kind==='ok'||kind==='suelto'))v=Math.max(v,kind==='ok'&&full?ref_:lastRow.v);
@@ -125,13 +174,13 @@ const safeFor=(ref,zones)=>{const L=SAFE[ref];return L.find(v=>!v.z.some(z=>(zon
 /* primera semana al volver del ejercicio adaptado, o tras una molestia leve: menos carga */
 function easeReturn(sessions,K){const w0=Math.min(...sessions.map(s=>s.week)),out=new Set();
   for(const s of sessions)if(s.week===w0)for(const b of s.blocks)for(const it of b.items){const L=K.lifts[it.ref];if(!L||!(L.ramp||L.leve)||!it.pct||it.deload)continue;
-    const p=half(it.pct*(1-C.RETURN_CUT)),kg=it.kg?Math.max(20,r25(it.e1*p/100)):null,f=x=>String(x).replace('.',',');
+    const p=half(it.pct*(1-C.RETURN_CUT)),kg=it.kg?Math.max(bar(),r25(it.e1*p/100,it.ref)):null,f=x=>String(x).replace('.',',');
     const old=f(it.pct)+'%',nw=f(p)+'%';it.detail=it.detail.replace(old,nw)+' · semana suave';if(kg)it.detail=it.detail.replace(/≈ [\d,]+ kg/,'≈ '+f(kg)+' kg');
     if(b.format)b.format=b.format.replace(old,nw);it.pct=p;if(kg)it.kg=kg;out.add(it.ref)}
   return out}
 
 /* ---------- % y kilos de una serie: ajuste, tope por repeticiones, suelo y subida máxima ---------- */
-function prescribe({base,adj,reps,e1,prev,deload}){
+function prescribe({base,adj,reps,e1,prev,deload,ref}){
   const lim=[];let p=base;
   if(!deload){p=base+(adj||0);
     const hi=Math.max(1,pctMax(reps)),lo=Math.min(base,Math.max(C.PCT_FLOOR,base-C.PCT_MAX_DROP));
@@ -139,9 +188,9 @@ function prescribe({base,adj,reps,e1,prev,deload}){
   p=half(p);let kg=null;
   if(e1){let jump=null;
     if(!deload&&prev){const m=prev*(1+C.MAX_JUMP)*base/e1;if(p>m+0.25){p=halfDown(m);lim.push('subida')}jump=m}
-    kg=r25(e1*p/100);
-    if(lim.includes('subida')&&kg>e1*jump/100)kg=Math.max(kg-2.5,r25(prev*base/100));
-    kg=Math.max(20,kg)}
+    kg=r25(e1*p/100,ref);
+    if(lim.includes('subida')&&kg>e1*jump/100)kg=Math.max(r25(kg-stepOf(kg,ref),ref),r25(prev*base/100,ref));
+    kg=Math.max(bar(),kg)}
   return{pct:p,pctBase:base,kg,lim}}
 
 /* ---------- WODs con molestias ---------- */
@@ -169,6 +218,8 @@ const MOVES=[
  {n:'Overhead squat',re:/overhead squat/i,z:['Hombro','Codo','Muñeca','Rodilla','Cadera','Tobillo','Espalda baja'],l:['back_squat','hang_power_snatch'],s:['goblet','airsq','bridge']},
  {n:'Remo',re:/remo/i,z:['Espalda baja'],l:['deadlift'],s:['bike'],cardio:true},
  {n:'Plancha',re:/plancha/i,z:['Hombro','Codo'],l:[],s:['bridge','hollow']},
+ {n:'Squat clean',re:/squat clean|split jerk/i,z:['Hombro','Codo','Muñeca','Rodilla','Espalda baja','Cadera'],l:['power_clean','clean_jerk','front_squat'],s:['kbs','goblet','airsq','bridge']},
+ {n:'Skills de empuje',re:/fondos|hspu|handstand|pike|wall walk|muscle-up|agarre falso|transición|soporte/i,z:['Hombro','Codo','Muñeca'],l:['strict_press'],s:['hollow','bridge']},
  {n:'Abmat sit-ups',re:/sit-up/i,z:['Espalda baja','Cuello','Cadera'],l:[],s:['plank','bridge']}];
 const SUBS={
  goblet:{n:'Sentadilla goblet',m:'goblet_squat',z:['Rodilla','Cadera','Tobillo'],l:['back_squat','front_squat'],t:'ligera'},
@@ -183,7 +234,7 @@ const SUBS={
  bike:{n:'Bici',m:'bike',z:[],l:[]}};
 const minPrefix=n=>(/^min(?:uto)?s?\s*(?:\d+|impares|pares)\s*·\s*/i.exec(n)||[''])[0];
 /* solo se miran los movimientos de los WODs y tres accesorios de carga libre que no pasan por el 1RM */
-const EXTRA_IDS=['e_bj','e_kb','e_ohs'];
+const EXTRA_IDS=['e_bj','e_kb','e_ohs','e_sc','u1','u2'];
 const find=name=>MOVES.find(m=>m.re.test(name));
 function amount(it,sub){const d=it.detail||'',reps=(/^(\d+(?:-\d+)+|\d+)(?=\s*(?:·|\(|por|$|or|o\s))/.exec(d)||[])[1];
   const met=/([\d.]+)\s*m(?![\wíáéóú])/.exec(d),cal=/^[\d/]+\s*cal/.exec(d),min=/^\d+′/.exec(d);
@@ -200,16 +251,16 @@ const hits=(m,P,zones)=>m.z.some(z=>zones.includes(z))||m.l.some(r=>P.refs.inclu
 function pickSub(m,P,zones,used){const ok=m.s.concat(['bridge','bike']).filter(k=>{const s=SUBS[k];return!s.z.some(z=>zones.includes(z))&&!s.l.some(r=>P.refs.includes(r))&&!P.moves.includes(s.n)&&!P.moves.includes((find(s.n)||{}).n)});
   return SUBS[ok.find(k=>!used.has(SUBS[k].n))||ok[0]||'bike']}
 /* Molestia reciente: sustituye. Lesión del perfil sin molestia reciente: solo lo sugiere en las notas. */
-function adaptWods(sessions,A,K,why){
+function adaptWods(sessions,A,K,why,all_){
   const P=painState(A,K.lifts);P.prof=[...new Set([...P.prof,...Object.keys(A.painMild||{}).filter(z=>!P.zones.includes(z))])];
   const done=new Map(),hint=new Map();
   if(!P.zones.length&&!P.refs.length&&!P.moves.length&&!P.prof.length)return sessions;
   const all=[...P.zones,...P.prof];
   for(const s of sessions)for(const b of s.blocks){const wod=b.kind==='wod';if(b.kind==='warmup'||b.kind==='cooldown')continue;
     const base=n=>n.slice(minPrefix(n).length),used=new Set(b.items.map(i=>base(i.name))),here=[],tips=[];
-    b.items=b.items.map(it=>{if(!wod&&!EXTRA_IDS.includes(it.id))return it;const pre=minPrefix(it.name),name=base(it.name),m=find(name);if(!m)return it;
+    b.items=b.items.map(it=>{if(!wod&&!EXTRA_IDS.includes(it.id)&&!all_||it.base)return it;const pre=minPrefix(it.name),name=base(it.name),m=find(name);if(!m)return it;
       if(hits(m,P,P.zones)){const v=pickSub(m,P,all,used);used.add(v.n);here.push(`${name} → ${v.n}`);done.set(m.n,v.n);
-        const o={...it,name:pre+v.n,detail:amount({...it,name},v),move:v.m,from:m.n};delete o.moves;return o}
+        const o={...it,name:pre+v.n,detail:amount({...it,name},v),move:v.m,from:m.n};for(const k of ['moves','ladder','track','ref'])delete o[k];return o}
       if(m.z.some(z=>P.prof.includes(z))){const v=pickSub(m,P,all,used);tips.push(`${name} → ${v.n}`);hint.set(m.n,v.n)}
       return it});
     if(here.length){const old=(b.notes||'').replace(/\s*Tu versión:.*$/,'');b.notes=((old?old+' ':'')+`Adaptado por molestia: ${here.join(', ')}.`).trim();
@@ -225,11 +276,73 @@ function easeC(sessions,A){if(!(A.classesPerWeek>=C.EASY_CLASSES))return session
     Object.assign(b,{title:'Motor a ritmo',format:`${b.minutes}′ a ritmo de conversación`,resultType:'rounds',notes:'Aeróbico suave por tus clases del box: debes poder hablar en frases cortas.',
       items:[{id:'w1',name:'Remo',detail:'500 m'},{id:'w2',name:'Kettlebell swings',detail:'15 · 24/16 kg'},{id:'w3',name:'Zancadas goblet',detail:'10'}]})}}
   return sessions}
-/* 55′ como máximo. Un benchmark no se recorta nunca: se recortan vuelta a la calma y calentamiento */
-function fitTime(sessions){for(const s of sessions){let over=s.blocks.reduce((a,b)=>a+(+b.minutes||0),0)-C.SESSION_MAX;if(over<=0)continue;
-    const cut=(b,min)=>{if(!b||over<=0)return;const x=Math.min(over,Math.max(0,b.minutes-min));if(!x)return;const old=b.minutes;b.minutes-=x;over-=x;
-      if(b.kind==='wod')for(const k of['title','format'])if(b[k])b[k]=b[k].replace(new RegExp('(AMRAP |EMOM |cap |^)'+old+'′'),(m,p)=>p+b.minutes+'′')};
-    cut(s.blocks.find(b=>b.kind==='wod'&&!isFixed(b)),6);cut(s.blocks.find(b=>b.kind==='cooldown'),3);cut(s.blocks.find(b=>b.kind==='warmup'),6)}
+/* ---------- presupuesto de 55′ ---------- */
+/* Minutos reales de un bloque con series: aproximación (2–4 series ligeras según el %), series, descansos según el % y 1′ por serie de los ejercicios extra */
+function blockTime(b,seen){const T=C.TIME;let t=0,any=false;
+  for(const it of b.items){if(it.track!=='sets'){const d=it.detail||'',e=/^(?:EMOM )?(\d+)′/.exec(d),m=/^(\d+) × /.exec(d);if(e){t+=+e[1];any=true}else if(m)t+=+m[1];continue}
+    if(isTest(it)||it.guided)return 0;any=true;const p=it.pct||(parseFloat(it.rpe)>=8?80:65),key=it.ref||it.base||it.name;
+    const ap=seen.has(key)||(it.kg&&it.kg<=bar())?0:(p>=80?4:p>=70?3:2)*T.approach;seen.add(key);
+    if(/EMOM/.test(it.detail||'')){t+=ap+(it.sets||1);continue}
+    t+=ap+(it.sets||1)*(it.reps||1)*T.rep+((it.sets||1)-1)*T.rest.find(([m])=>p>=m)[1]}
+  return any?t:0}
+const mainBlocks=s=>s.blocks.filter(b=>b.kind!=='warmup'&&b.kind!=='cooldown');
+const sessionTime=s=>s.blocks.reduce((a,b)=>a+(+b.minutes||0),0)+Math.max(0,mainBlocks(s).length-1)*C.TIME.change;
+const stations=b=>/EMOM/.test(b.format||'')?(b.items.some(i=>/^min pares/i.test(i.name))?2:Math.max(1,b.items.filter(i=>/^min /i.test(i.name)).length)):1;
+/* acorta un WOD solo si su duración está escrita en el formato; un EMOM baja por vueltas completas */
+function shorten(b,over,min){const old=b.minutes,re=new RegExp('(AMRAP |EMOM |cap |^)'+old+'′');if(!re.test(b.format||''))return 0;const k=stations(b);
+  let n=Math.max(min,old-over);n=Math.floor(n/k)*k;if(n<min)n+=k;if(n>=old)return 0;b.minutes=n;for(const f of['title','format'])if(b[f])b[f]=b[f].replace(re,(m,p)=>p+n+'′');return old-n}
+function dropSet(b){const it=b.items.filter(i=>i.track==='sets').pop();if(!it||it.sets<=2||isTest(it)||it.guided)return false;const n=it.sets-1,re=new RegExp('^'+it.sets+' × ');if(!re.test(it.detail))return false;
+  it.detail=it.detail.replace(re,n+' × ');if(b.format)b.format=b.format.replace(re,n+' × ');it.sets=n;return true}
+/* Si una sesión pasa del límite, se recorta en este orden: vuelta a la calma, calentamiento, accesorios, skills secundarios, WOD y, por último, 1 serie del levantamiento secundario.
+   Nunca se recortan el levantamiento principal, los tests ni los benchmarks */
+function fitTime(sessions,why,max){const T=C.TIME,lim=max||C.SESSION_MAX,cut=new Map();
+  for(const s of sessions){const seen=new Set();for(const b of s.blocks)if(b.kind==='strength'||b.kind==='skill')b.minutes=Math.max(+b.minutes||0,Math.ceil(blockTime(b,seen)));
+    let over=sessionTime(s)-lim;const note=k=>cut.set(k,(cut.get(k)||0)+1);
+    const low=(b,min,k)=>{if(!b||over<=0||b.minutes<=min)return;const x=Math.min(over,b.minutes-min);b.minutes-=x;over-=x;note(k);if(b.kind==='skill'){const t=`Versión corta: para a los ${b.minutes}′ aunque quede trabajo.`;b.notes=((b.notes||'').replace(/\s*Versión corta:.*?trabajo\./,'')+' '+t).trim()}};
+    low(s.blocks.find(b=>b.kind==='cooldown'),T.calm,'vuelta a la calma');low(s.blocks.find(b=>b.kind==='warmup'),T.warm,'calentamiento');
+    if(over>0&&s.blocks.some(b=>b.kind==='accessory')){s.blocks=s.blocks.filter(b=>b.kind!=='accessory');over=sessionTime(s)-lim;note('accesorios')}
+    const sk=s.blocks.filter(b=>b.kind==='skill'&&!b.items.some(i=>i.track));for(const b of sk.slice(s.blocks.some(x=>x.kind==='strength')?0:1).reverse())low(b,max?T.skill:Math.max(T.skill,b.minutes-3),'skills secundarios');
+    for(const b of s.blocks)if(over>0&&b.kind==='wod'&&!isFixed(b)){const x=shorten(b,over,T.wod);if(x){over-=x;note('WOD')}}
+    const st=s.blocks.filter(b=>b.items.some(i=>i.track==='sets'));
+    for(let i=st.length-1;i>=1&&over>0;i--)if(dropSet(st[i])){const x=Math.min(over,3,st[i].minutes-4);st[i].minutes-=x;over-=x;note('1 serie del levantamiento secundario')}
+    if(over>0){low(s.blocks.find(b=>b.kind==='cooldown'),1,'vuelta a la calma');for(const b of sk.reverse())low(b,T.skill,'skills secundarios');low(s.blocks.find(b=>b.kind==='warmup'),5,'calentamiento')}
+    s.budget={total:sessionTime(s),changes:Math.max(0,mainBlocks(s).length-1)*T.change}}
+  if(why&&cut.size)why('Tiempo',`Cuento calentamiento, series de aproximación, descansos y 1′ por cada cambio de bloque: máximo ${lim}′. Para que quepa todo he recortado ${[...cut].map(([k,n])=>`${k} (${n} ${n===1?'sesión':'sesiones'})`).join(', ')}.`);
   return sessions}
-window.HRULES={C,rated,setsOf,bestSet,epley,infer,scheme,rowOff,safeFor,easeReturn,pctMax,isFixed,reference,prevLoad,prescribe,adaptWods,easeC,fitTime,findMove:find,blk,isTest};
+
+/* ---------- WODs a tu medida: cada movimiento se escala por su cuenta ---------- */
+const ks=x=>String(Math.round(x*100)/100).replace('.',',');
+/* cambia las repeticiones, metros o calorías de un detalle por un factor; no toca los kilos */
+function scaleReps(d,f){if(/\(o /.test(d))return d;const LAD={'21-15-9':f<1?'18-12-9':'24-18-12'};
+  if(/^\d+-\d+-\d+/.test(d))return d.replace(/^\d+-\d+-\d+/,m=>LAD[m]||m);
+  let m=/^([\d.]+) m(?![\wíáéóú])/.exec(d);if(m){const v=Math.round(+m[1].replace('.','')*f/50)*50;return(v>=1000?String(v).replace(/(\d)(\d{3})$/,'$1.$2'):v)+d.slice(m[0].length-2)}
+  m=/^(\d+)(?:\/(\d+))? cal/.exec(d);if(m)return Math.round(+m[1]*f)+(m[2]?'/'+Math.round(+m[2]*f):'')+d.slice(m[0].length-4);
+  m=/^(\d+)(?=\s*(?:·|$|\())/.exec(d);return m?Math.max(1,Math.round(+m[1]*f))+d.slice(m[1].length):d}
+function personalize(sessions,K){const ws=K.ws||{},fem=K.rx?1:0,novice=(K.level??2)<=1;
+  for(const s of sessions)for(const b of s.blocks){if(b.kind!=='wod')continue;const fixed=isFixed(b),mine=[];
+    b.items=b.items.map(it=>{let d=it.detail||'';const name=it.name.slice(minPrefix(it.name).length),w=/(Rx )?(\d+(?:,\d+)?)\/(\d+(?:,\d+)?) kg/.exec(d),lo=name.charAt(0).toLowerCase()+name.slice(1);let sc=null;
+      const L=C.WOD_LOAD.find(([re])=>re.test(name)),odd=/kettlebell|wall ball/i.test(name);
+      if(w&&L&&!it.from){const rx=num(w[1]?w[2+fem]:w[2]),cap=Math.min(...Object.entries(L[1]).map(([r,k])=>{const l=K.lifts[r];return l&&l.e1?l.e1*k:Infinity}));
+        const kg=isFinite(cap)?Math.max(bar(),round(cap)):null;if(kg&&kg<rx*.97){d=d.replace(w[0],`${ks(kg)} kg`);sc=`${lo} a ${ks(kg)} kg`}}
+      else if(w&&odd&&(novice||ws.peso)){const kg=C.WOD_DOWN[w[2+fem]];if(kg){d=d.replace(w[0],kg+' kg');sc=`${lo} con ${kg} kg`}}
+      else if(/^(dominadas|toes-to-bar|double unders)/i.test(name)){const v=/ring rows|saltando \+ negativa|estrictas o con banda|T2B o knee raises|knee raises|el doble de simples/.exec(d);if(v)sc=`${lo}: ${v[0]}`}
+      if(!fixed&&(ws.reps||ws.mov&&/^(dominadas|toes-to-bar)/i.test(name))){const x=scaleReps(d,1-(ws.reps?C.WOD_CHANGE:C.WOD_REPS_CUT));if(x!==d){d=x;if(!ws.reps)sc=sc||`${lo} con menos repeticiones`}}
+      if(sc)mine.push(sc);return d===it.detail?it:{...it,detail:d}});
+    if(!mine.length)continue;b.hint=true;const t=`Tu versión: ${mine.join('; ')}${mine.length<b.items.length?'. El resto, Rx':''}.`,n=b.notes||'';
+    b.notes=/Tu versión: Rx\./.test(n)?n.replace(/Tu versión: Rx\..*$/,t+' Si no mantienes el ritmo en la primera ronda, quita repeticiones.'):(n?n+' ':'')+t}
+  return sessions}
+
+/* ---------- cobertura: trabajo unilateral y core en la sesión con más margen de cada semana de carga ---------- */
+const COVER=[
+ [{name:'Split squat búlgaro',move:'db_lunge',detail:'3 × 8 por pierna · ligero',z:['Rodilla','Tobillo']},{name:'Plancha lateral',move:'side_plank',detail:'3 × 30″ por lado',z:['Hombro','Codo']}],
+ [{name:'Remo con mancuerna',move:'db_row',detail:'3 × 10 por brazo',z:['Codo','Muñeca']},{name:'Hollow hold',move:'hollow',detail:'3 × 25″',z:['Espalda baja','Cuello']}],
+ [{name:'Step-up con mancuernas',move:'db_lunge',detail:'3 × 8 por pierna',z:['Rodilla','Tobillo']},{name:'Farmer carry a una mano',move:'farmer_carry',detail:'3 × 30 m por lado',z:['Espalda baja','Codo','Muñeca']}]];
+function cover(sessions,A,why){const P=Object.keys(A.pain||{}),w0=Math.min(...sessions.map(s=>s.week)),min=6;let n=0;
+  for(let w=0;w<3;w++){const c=sessions.filter(s=>s.week===w0+w&&!/test|descarga|taper/i.test(s.title+s.focus)&&!s.blocks.some(b=>b.kind==='accessory'||isFixed(b))).map(s=>{const seen=new Set();
+      return{s,t:sessionTime({blocks:s.blocks.map(b=>({...b,minutes:b.kind==='strength'||b.kind==='skill'?Math.max(+b.minutes||0,Math.ceil(blockTime(b,seen))):b.minutes}))})}}).sort((a,b)=>a.t-b.t)[0];
+    if(!c||c.t+min+C.TIME.change>C.SESSION_MAX)continue;const it=COVER[w].filter(i=>!i.z.some(z=>P.includes(z))).map(({z,...i},k)=>({id:'u'+(k+1),...i}));if(!it.length)continue;
+    const at=c.s.blocks.findIndex(b=>b.kind==='cooldown');c.s.blocks.splice(at<0?c.s.blocks.length:at,0,{id:'bu',kind:'accessory',title:'Unilateral y core',minutes:min,items:it});n++}
+  if(n)why('Cobertura',`Añado 6′ de trabajo unilateral y core en ${n===1?'una semana':n+' semanas'}, en la sesión con más margen de tiempo.`);
+  return sessions}
+window.HRULES={C,LB,setup,round,bar,stepOf,level,bodyE1,addDays,daysBetween,weekStart,weekOf,breakBefore,isSummer,pullVolume,sessionTime,blockTime,stations,scaleReps,personalize,cover,dropSet,eq:()=>EQ,rated,setsOf,bestSet,epley,infer,scheme,rowOff,safeFor,easeReturn,pctMax,isFixed,reference,prevLoad,prescribe,adaptWods,easeC,fitTime,findMove:find,blk,isTest};
 })();

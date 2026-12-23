@@ -72,7 +72,7 @@ T('6 · kipping: el mismo mínimo en todos los bloques',()=>{
   const g=(m,to)=>run({to,prs:{...LIFTS(),max_strict_pullups:{best:m,unit:'reps',history:[{value:m,date:'2027-01-06'}]}},skills:{kip:'Butterfly'}});
   const kip=x=>its(x).some(i=>/kipping|chest-to-bar|butterfly/i.test(i.name+' '+i.detail));
   for(const to of [2,3,4,5]){assert(!kip(g(C.KIP_MIN-1,to)),'B'+to);assert(!its(g(C.C2B_MIN-1,to)).some(i=>/chest-to-bar|butterfly|C2B/i.test(i.name+i.detail)))}
-  assert(kip(g(C.KIP_MIN,2)));assert.equal(G._.capFor('mu',C.MU_MIN-1),0);assert.equal(G._.capFor('mu',C.MU_MIN),3);assert(G._.capFor('pull',null)<2)});
+  assert(kip(g(C.KIP_MIN,2)));assert.equal(G._.capFor('mu',C.MU_MIN-1),0);assert.equal(G._.capFor('mu',{pull:C.MU_MIN,dip:C.MU_DIP_MIN}),3);assert.equal(G._.capFor('mu',{pull:C.MU_MIN}),1);assert(G._.capFor('pull',null)<2)});
 
 T('7 · fuerza máxima (bloque 10), semana 3: singles al 92% y vuelta al 80%, con kilos',()=>{const g=run({to:10});for(const [ref,d] of [['back_squat',0],['strict_press',2],['deadlift',0]]){
   const [a,b]=of(g,ref).filter(i=>i.w===2);assert.deepEqual([a.sets,a.reps,a.pct],[ref==='deadlift'?2:3,1,92-d]);assert.deepEqual([b.sets,b.reps,b.pct],[1,3,80-d]);assert(a.kg&&b.kg&&a.kg>b.kg);assert(/9[02]%.*(80|78)%/.test(a.b.format+b.b.items.map(i=>i.detail).join()))}});

@@ -1,6 +1,6 @@
 /* Utilidades de prueba: simula los registros de un atleta y genera los bloques con el motor de app/ */
 const assert=require('assert');global.window={};
-for(const f of ['rules','gen','gen-year'])require(__dirname+'/../app/'+f+'.js');
+for(const f of ['rules','gen','gen-year','coach'])require(__dirname+'/../app/'+f+'.js');
 const G=window.HGEN,R=window.HRULES,C=R.C,P=require(__dirname+'/bloque-1.json'),START='2027-01-04';
 const day=w=>{const d=new Date(START+'T12:00:00');d.setDate(d.getDate()+(w-1)*7+2);return d.toISOString().slice(0,10)};
 const mark=v=>({best:v,unit:'kg',history:[{value:v,date:'2027-01-06'}]});
@@ -24,4 +24,4 @@ const dec=(g,a)=>(g.decisions.find(d=>d.area===a)||{}).text||'';
 const cs=g=>g.sessions.filter(s=>s.label==='C');
 const T=(n,f)=>{try{f();console.log('✓',n)}catch(e){console.log('✗',n,'\n  ',String(e.stack).split('\n').filter(l=>/Assert|assert|-test|==|Error|app\//.test(l)).slice(0,5).join('\n   '));process.exitCode=1}};
 const end=n=>console.log(process.exitCode?n+': HAY FALLOS':n+': todo correcto');
-module.exports={end,assert,G,R,C,P,START,day,mark,LIFTS,run,its,of,dec,cs,T};
+module.exports={H:window.HCOACH,end,assert,G,R,C,P,START,day,mark,LIFTS,run,its,of,dec,cs,T};
